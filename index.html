@@ -1,0 +1,5215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maqueta Virtual 3D - TESJo (Completa Unificada)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      overflow: hidden;
+      background-color: #1d56a3;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    /* PANEL SUPERIOR DE CONTROL SOLAR, MODO CAMINATA Y TÍTULO */
+    #panel-superior {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .tarjeta-hud {
+      background: rgba(15, 25, 42, 0.85);
+      backdrop-filter: blur(8px);
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+    }
+
+    .tarjeta-hud h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.4px;
+    }
+
+    .tarjeta-hud p {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .controles-derecha {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .control-sol {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .control-sol input[type="range"] {
+      cursor: pointer;
+      accent-color: #f2b718;
+      width: 110px;
+    }
+
+    #textoHora {
+      font-weight: 700;
+      color: #f2b718;
+      min-width: 42px;
+    }
+
+    #btn-caminata {
+      background: #164194;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    #btn-caminata:hover {
+      background: #2359c2;
+    }
+
+    #btn-caminata.activo {
+      background: #16a34a;
+      border-color: #bbf7d0;
+      color: #ffffff;
+    }
+
+    /* BARRA INFERIOR DE BOTONES DE EDIFICIOS */
+    #barra-edificios {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(15, 25, 42, 0.88);
+      backdrop-filter: blur(8px);
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      max-width: 97vw;
+      z-index: 10;
+    }
+
+    .btn-vista {
+      background: #164194;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn-vista:hover {
+      background: #2359c2;
+      transform: translateY(-2px);
+    }
+
+    .btn-vista.activo {
+      background: #f2b718;
+      color: #0f172a;
+      border-color: #ffffff;
+      font-weight: 700;
+    }
+
+    #ayuda-controles {
+      position: fixed;
+      bottom: 78px;
+      right: 14px;
+      background: rgba(15, 25, 42, 0.78);
+      color: #e2e8f0;
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 9;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PANEL SUPERIOR -->
+  <div id="panel-superior">
+    <div class="tarjeta-hud">
+      <h1>MAQUETA VIRTUAL 3D — TESJo</h1>
+      <p>Tecnológico de Estudios Superiores de Jocotitlán</p>
+    </div>
+
+    <div class="tarjeta-hud controles-derecha">
+      <div class="control-sol">
+        <label for="sliderSol">☀️ Hora Solar:</label>
+        <input type="range" id="sliderSol" min="6.5" max="18.5" step="0.5" value="11.5" />
+        <span id="textoHora">11:30</span>
+      </div>
+      <button id="btn-caminata" onclick="alternarModoCaminata()">🚶 Modo Caminata (C)</button>
+    </div>
+  </div>
+
+  <!-- INDICADOR DE CONTROLES -->
+  <div id="ayuda-controles">
+    🖱️ Clic izq: Rotar | Clic der: Mover | Rueda: Zoom | ⌨️ WASD: Caminar | C: Primera Persona | Q/E: Altura
+  </div>
+
+  <!-- BOTONES DE NAVEGACIÓN POR EDIFICIO -->
+  <div id="barra-edificios">
+    <button class="btn-vista activo" data-vista="general" onclick="irAVista('general')">1. Vista General</button>
+    <button class="btn-vista" data-vista="entrada" onclick="irAVista('entrada')">2. Entrada Principal</button>
+    <button class="btn-vista" data-vista="edifD" onclick="irAVista('edifD')">3. Biblioteca (D)</button>
+    <button class="btn-vista" data-vista="edifB" onclick="irAVista('edifB')">4. Edificio B</button>
+    <button class="btn-vista" data-vista="edifC" onclick="irAVista('edifC')">5. Edificio C</button>
+    <button class="btn-vista" data-vista="edifE" onclick="irAVista('edifE')">6. Edificio E</button>
+    <button class="btn-vista" data-vista="edifH" onclick="irAVista('edifH')">7. Edificio H / Velaria</button>
+    <button class="btn-vista" data-vista="labGastro" onclick="irAVista('labGastro')">8. Audiovisual / Gastro</button>
+    <button class="btn-vista" data-vista="edifFK" onclick="irAVista('edifFK')">9. Edificios F y K</button>
+    <button class="btn-vista" data-vista="sectorSur" onclick="irAVista('sectorSur')">0. Gimnasio / Sur</button>
+    <button class="btn-vista" data-vista="norteEste" onclick="irAVista('norteEste')">Aulas Norte / Mecatrónica</button>
+    <button class="btn-vista" data-vista="cancha" onclick="irAVista('cancha')">Cancha Básquetbol</button>
+  </div>
+
+  <!-- LIBRERÍAS THREE.JS Y ORBITCONTROLS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    // ============================================================================
+    // MAQUETA VIRTUAL 3D FOTORREALISTA - TESJo (UNIFICADA MÓNICA + FERNANDA)
+    // ============================================================================
+
+    let scene, camera, renderer, controls, sunLight, hemiLight;
+    const teclas = {};
+    const tex = {};
+    const mat = {};
+
+    // Variables para Modo Caminata en Primera Persona
+    let modoCaminata = false;
+    let camYaw = 0;
+    let camPitch = 0;
+    let arrastrandoVista = false;
+    let prevMouseX = 0;
+    let prevMouseY = 0;
+
+    init();
+    animate();
+
+    function init() {
+      // 1. ESCENA Y ATMÓSFERA
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0xc9dff0, 0.00095);
+
+      // 2. CÁMARA (VISTA PANORÁMICA CENTRADA EN EL CAMPUS)
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.35, 1600);
+      camera.position.set(-72, 108, 155);
+
+      // 3. RENDERIZADOR PBR DE ALTA FIDELIDAD
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      document.body.appendChild(renderer.domElement);
+
+      // 4. CONTROLES ORBITALES
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.target.set(-55, 3, 52);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxPolarAngle = Math.PI / 2 - 0.015;
+      controls.minDistance = 2.5;
+      controls.maxDistance = 480;
+
+      // 5. ENTORNO, LUCES Y MATERIALES PBR
+      configurarEntornoYLucidez();
+      generarMaterialesPBR();
+
+      // 6. PAISAJE EXTERIOR (CERRO DE JOCOTITLÁN + TERRENO DEL CAMPUS)
+      construirPaisajeYHorizonte();
+
+      // 7. VIALIDADES EXTERIORES, GLORIETA Y ENTRADA PRINCIPAL TESJo
+      construirAvenidaDivididaYGlorieta();
+      construirEntradaPrincipalTESJo();
+
+      // 8. NÚCLEO COMPLETO DEL CAMPUS (MÓNICA)
+      construirNucleoCampus();
+
+      // 9. SECTOR NORTE UNIFICADO (F, K, AULAS NORTE, TALLER MECATRÓNICA Y CANCHA DE FERNANDA)
+      construirSectorNorteUnificado();
+
+      // 10. SECTOR SUR (GIMNASIO AUDITORIO / ANEXOS)
+      construirSectorSur_GenesisYAnexos();
+
+      // 11. MALLA PERIMETRAL CICLÓNICA DEL TERRENO DEL CAMPUS
+      construirMallaPerimetralCampus();
+
+      // 12. EVENTOS
+      window.addEventListener("resize", onWindowResize);
+      window.addEventListener("keydown", manejarTeclaAbajo);
+      window.addEventListener("keyup", (e) => (teclas[e.key.toLowerCase()] = false));
+
+      renderer.domElement.addEventListener("mousedown", (e) => {
+        if (modoCaminata && e.button === 0) {
+          arrastrandoVista = true;
+          prevMouseX = e.clientX;
+          prevMouseY = e.clientY;
+        }
+      });
+      window.addEventListener("mouseup", () => {
+        arrastrandoVista = false;
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (modoCaminata && arrastrandoVista) {
+          const dx = e.clientX - prevMouseX;
+          const dy = e.clientY - prevMouseY;
+          prevMouseX = e.clientX;
+          prevMouseY = e.clientY;
+          camYaw -= dx * 0.0032;
+          camPitch = Math.max(-0.85, Math.min(0.85, camPitch - dy * 0.0032));
+          actualizarRotacionPrimeraPersona();
+        }
+      });
+
+      const sliderSol = document.getElementById("sliderSol");
+      if (sliderSol) {
+        sliderSol.addEventListener("input", (e) => actualizarPosicionSol(parseFloat(e.target.value)));
+        actualizarPosicionSol(11.5);
+      }
+    }
+
+    function manejarTeclaAbajo(e) {
+      const tag = document.activeElement ? document.activeElement.tagName : "";
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+
+      const k = e.key.toLowerCase();
+      teclas[k] = true;
+
+      if (k === "c") {
+        alternarModoCaminata();
+        return;
+      }
+      if (k === "escape" && modoCaminata) {
+        alternarModoCaminata(false);
+        return;
+      }
+
+      if (e.key === "1") irAVista("general");
+      if (e.key === "2") irAVista("entrada");
+      if (e.key === "3") irAVista("edifD");
+      if (e.key === "4") irAVista("edifB");
+      if (e.key === "5") irAVista("edifC");
+      if (e.key === "6") irAVista("edifE");
+      if (e.key === "7") irAVista("edifH");
+      if (e.key === "8") irAVista("labGastro");
+      if (e.key === "9") irAVista("edifFK");
+      if (e.key === "0") irAVista("sectorSur");
+    }
+
+    // ============================================================================
+    // MODO CAMINATA EN PRIMERA PERSONA
+    // ============================================================================
+    function alternarModoCaminata(forzarEstado = null) {
+      modoCaminata = forzarEstado !== null ? forzarEstado : !modoCaminata;
+      const btn = document.getElementById("btn-caminata");
+      const ayuda = document.getElementById("ayuda-controles");
+
+      if (modoCaminata) {
+        controls.enabled = false;
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        camYaw = Math.atan2(-dir.x, -dir.z);
+        camPitch = 0;
+
+        // Colocar cámara a altura peatonal manteniendo X y Z actuales (si está muy lejos, acercar a andador central)
+        if (camera.position.y > 40) {
+          camera.position.set(-48, 1.75, 58);
+          camYaw = Math.PI * 0.75;
+        } else {
+          camera.position.y = 1.75;
+        }
+        actualizarRotacionPrimeraPersona();
+
+        if (btn) {
+          btn.classList.add("activo");
+          btn.textContent = "🚶 Caminando (Esc/C: Salir)";
+        }
+        if (ayuda) {
+          ayuda.textContent = "🚶 MODO CAMINATA | ⌨️ WASD / Flechas: Caminar | Shift: Correr | 🖱️ Arrastrar: Mirar | C / Esc: Salir";
+        }
+      } else {
+        controls.enabled = true;
+        const forward = new THREE.Vector3();
+        camera.getWorldDirection(forward);
+        controls.target.copy(camera.position).addScaledVector(forward, 18);
+        controls.target.y = Math.max(1.5, controls.target.y);
+        controls.update();
+
+        if (btn) {
+          btn.classList.remove("activo");
+          btn.textContent = "🚶 Modo Caminata (C)";
+        }
+        if (ayuda) {
+          ayuda.textContent = "🖱️ Clic izq: Rotar | Clic der: Mover | Rueda: Zoom | ⌨️ WASD: Caminar | C: Primera Persona | Q/E: Altura";
+        }
+      }
+    }
+
+    function actualizarRotacionPrimeraPersona() {
+      const euler = new THREE.Euler(camPitch, camYaw, 0, "YXZ");
+      camera.quaternion.setFromEuler(euler);
+    }
+
+    // ============================================================================
+    // CIELO ATMOSFÉRICO + MAPA DE REFLEJOS (PMREM) + LUZ SOLAR
+    // ============================================================================
+    function configurarEntornoYLucidez() {
+      const skyCanvas = document.createElement("canvas");
+      skyCanvas.width = 512;
+      skyCanvas.height = 512;
+      const ctx = skyCanvas.getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0.0, "#1d56a3");
+      grad.addColorStop(0.38, "#62a4de");
+      grad.addColorStop(0.50, "#cbe2f5");
+      grad.addColorStop(0.54, "#9c947c");
+      grad.addColorStop(1.0, "#4f633e");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      const skyTex = new THREE.CanvasTexture(skyCanvas);
+      skyTex.encoding = THREE.sRGBEncoding;
+
+      const skyScene = new THREE.Scene();
+      skyScene.add(
+        new THREE.Mesh(
+          new THREE.SphereGeometry(500, 32, 24),
+          new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide })
+        )
+      );
+
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      pmremGenerator.compileEquirectangularShader();
+      const envRT = pmremGenerator.fromScene(skyScene, 0.02);
+      scene.background = skyTex;
+      scene.environment = envRT.texture;
+      pmremGenerator.dispose();
+
+      hemiLight = new THREE.HemisphereLight(0xdceeff, 0x7c7456, 0.68);
+      hemiLight.position.set(0, 150, 0);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xfff5e0, 1.25);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 20;
+      sunLight.shadow.camera.far = 620;
+      const d = 240;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0003;
+      sunLight.shadow.normalBias = 0.02;
+      scene.add(sunLight);
+    }
+
+    function actualizarPosicionSol(hora) {
+      const h = Math.floor(hora);
+      const m = Math.round((hora - h) * 60);
+      const label = document.getElementById("textoHora");
+      if (label) label.textContent = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+
+      const angulo = ((hora - 6) / 12) * Math.PI;
+      const radio = 230;
+      sunLight.position.set(
+        Math.cos(angulo) * radio * 0.85,
+        Math.max(24, Math.sin(angulo) * radio),
+        105
+      );
+    }
+
+    // ============================================================================
+    // MATERIALES PBR PROCEDURALES
+    // ============================================================================
+    function generarMaterialesPBR() {
+      const cEstuco = document.createElement("canvas");
+      cEstuco.width = 512;
+      cEstuco.height = 512;
+      const ctxE = cEstuco.getContext("2d");
+      ctxE.fillStyle = "#efeae0";
+      ctxE.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 16000; i++) {
+        const v = 224 + Math.floor(Math.random() * 24);
+        ctxE.fillStyle = `rgba(${v},${v - 5},${v - 12},0.35)`;
+        ctxE.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      const gradE = ctxE.createLinearGradient(0, 0, 0, 75);
+      gradE.addColorStop(0, "rgba(110,105,98,0.22)");
+      gradE.addColorStop(1, "rgba(110,105,98,0)");
+      ctxE.fillStyle = gradE;
+      ctxE.fillRect(0, 0, 512, 75);
+      tex.estuco = new THREE.CanvasTexture(cEstuco);
+      tex.estuco.encoding = THREE.sRGBEncoding;
+
+      const cEstucoLineas = document.createElement("canvas");
+      cEstucoLineas.width = 512;
+      cEstucoLineas.height = 512;
+      const ctxEL = cEstucoLineas.getContext("2d");
+      ctxEL.drawImage(cEstuco, 0, 0);
+      ctxEL.fillStyle = "rgba(95, 92, 88, 0.45)";
+      [128, 256, 384].forEach((ly) => ctxEL.fillRect(0, ly, 512, 3));
+      tex.estucoLineas = new THREE.CanvasTexture(cEstucoLineas);
+      tex.estucoLineas.encoding = THREE.sRGBEncoding;
+
+      const cConc = document.createElement("canvas");
+      cConc.width = 512;
+      cConc.height = 512;
+      const ctxC = cConc.getContext("2d");
+      ctxC.fillStyle = "#b8bdc2";
+      ctxC.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 18000; i++) {
+        const v = 165 + Math.floor(Math.random() * 35);
+        ctxC.fillStyle = `rgba(${v},${v},${v + 2},0.3)`;
+        ctxC.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      tex.concreto = new THREE.CanvasTexture(cConc);
+      tex.concreto.encoding = THREE.sRGBEncoding;
+
+      const cVia = document.createElement("canvas");
+      cVia.width = 1024;
+      cVia.height = 1024;
+      const ctxV = cVia.getContext("2d");
+      ctxV.fillStyle = "#cfd2d4";
+      ctxV.fillRect(0, 0, 1024, 1024);
+      ctxV.fillStyle = "rgba(140,144,148,0.18)";
+      for (let y = 0; y < 1024; y += 3) ctxV.fillRect(0, y, 1024, 1);
+      ctxV.strokeStyle = "#8a8f94";
+      ctxV.lineWidth = 4;
+      ctxV.strokeRect(2, 2, 1020, 1020);
+      ctxV.beginPath();
+      ctxV.moveTo(512, 0); ctxV.lineTo(512, 1024);
+      ctxV.moveTo(0, 512); ctxV.lineTo(1024, 512);
+      ctxV.stroke();
+      tex.pavimento = new THREE.CanvasTexture(cVia);
+      tex.pavimento.encoding = THREE.sRGBEncoding;
+      tex.pavimento.wrapS = tex.pavimento.wrapT = THREE.RepeatWrapping;
+      tex.pavimento.repeat.set(12, 12);
+
+      const cAdo = document.createElement("canvas");
+      cAdo.width = 256;
+      cAdo.height = 256;
+      const ctxA = cAdo.getContext("2d");
+      ctxA.fillStyle = "#6c6360";
+      ctxA.fillRect(0, 0, 256, 256);
+      const bw = 32, bh = 16;
+      for (let row = 0; row < 16; row++) {
+        const offset = (row % 2) * (bw / 2);
+        for (let col = -1; col < 9; col++) {
+          const shade = 94 + ((row * 7 + col * 13) % 24);
+          ctxA.fillStyle = `rgb(${shade + 8}, ${shade}, ${shade - 3})`;
+          ctxA.fillRect(col * bw + offset + 1, row * bh + 1, bw - 2, bh - 2);
+        }
+      }
+      tex.adoquin = new THREE.CanvasTexture(cAdo);
+      tex.adoquin.encoding = THREE.sRGBEncoding;
+      tex.adoquin.wrapS = tex.adoquin.wrapT = THREE.RepeatWrapping;
+      tex.adoquin.repeat.set(4, 3);
+
+      const cPiedraNegra = document.createElement("canvas");
+      cPiedraNegra.width = 512;
+      cPiedraNegra.height = 512;
+      const ctxPN = cPiedraNegra.getContext("2d");
+      ctxPN.fillStyle = "#1c1f22";
+      ctxPN.fillRect(0, 0, 512, 512);
+      for (let y = 0; y < 512; y += 32) {
+        for (let x = 0; x < 512; x += 64) {
+          const shade = 22 + ((x * 7 + y * 13) % 18);
+          ctxPN.fillStyle = `rgb(${shade},${shade + 2},${shade + 4})`;
+          ctxPN.fillRect(x + 1, y + 1, 62, 30);
+        }
+      }
+      tex.piedraNegra = new THREE.CanvasTexture(cPiedraNegra);
+      tex.piedraNegra.encoding = THREE.sRGBEncoding;
+
+      const cRoof = document.createElement("canvas");
+      cRoof.width = 512;
+      cRoof.height = 512;
+      const ctxR = cRoof.getContext("2d");
+      ctxR.fillStyle = "#8c7f7c";
+      ctxR.fillRect(0, 0, 512, 512);
+      for (let x = 0; x < 512; x += 64) {
+        ctxR.fillStyle = x % 128 === 0 ? "rgba(65,58,58,0.16)" : "rgba(255,255,255,0.06)";
+        ctxR.fillRect(x, 0, 62, 512);
+      }
+      tex.azotea = new THREE.CanvasTexture(cRoof);
+      tex.azotea.encoding = THREE.sRGBEncoding;
+
+      const cWin = document.createElement("canvas");
+      cWin.width = 512;
+      cWin.height = 512;
+      const ctxW = cWin.getContext("2d");
+      const gradW = ctxW.createLinearGradient(0, 0, 0, 512);
+      gradW.addColorStop(0, "#101b24");
+      gradW.addColorStop(0.5, "#1b2e3c");
+      gradW.addColorStop(1, "#0d161d");
+      ctxW.fillStyle = gradW;
+      ctxW.fillRect(0, 0, 512, 512);
+      ctxW.fillStyle = "rgba(210, 230, 245, 0.16)";
+      ctxW.fillRect(50, 45, 160, 22);
+      ctxW.fillRect(300, 45, 160, 22);
+      ctxW.strokeStyle = "#9da5ac";
+      ctxW.lineWidth = 8;
+      ctxW.strokeRect(4, 4, 504, 504);
+      ctxW.beginPath();
+      ctxW.moveTo(256, 0); ctxW.lineTo(256, 512);
+      ctxW.moveTo(0, 256); ctxW.lineTo(512, 256);
+      ctxW.stroke();
+      tex.vidrio = new THREE.CanvasTexture(cWin);
+      tex.vidrio.encoding = THREE.sRGBEncoding;
+
+      const cWinGym = document.createElement("canvas");
+      cWinGym.width = 512;
+      cWinGym.height = 512;
+      const ctxWG = cWinGym.getContext("2d");
+      const gradWG = ctxWG.createLinearGradient(0, 0, 0, 512);
+      gradWG.addColorStop(0, "#183735");
+      gradWG.addColorStop(0.5, "#254f4c");
+      gradWG.addColorStop(1, "#132927");
+      ctxWG.fillStyle = gradWG;
+      ctxWG.fillRect(0, 0, 512, 512);
+
+      ctxWG.fillStyle = "rgba(200, 235, 245, 0.15)";
+      ctxWG.fillRect(22, 26, 95, 38);
+      ctxWG.fillRect(148, 26, 95, 38);
+      ctxWG.fillRect(274, 26, 95, 38);
+      ctxWG.fillRect(398, 26, 90, 38);
+
+      ctxWG.fillStyle = "rgba(15, 22, 25, 0.35)";
+      ctxWG.fillRect(45, 345, 50, 140);
+      ctxWG.fillRect(175, 325, 55, 160);
+      ctxWG.fillRect(305, 340, 50, 145);
+      ctxWG.fillRect(420, 350, 48, 135);
+
+      ctxWG.strokeStyle = "#e8ecef";
+      ctxWG.lineWidth = 14;
+      ctxWG.strokeRect(7, 7, 498, 498);
+
+      ctxWG.lineWidth = 10;
+      [128, 256, 384].forEach((gx) => {
+        ctxWG.beginPath();
+        ctxWG.moveTo(gx, 0);
+        ctxWG.lineTo(gx, 512);
+        ctxWG.stroke();
+      });
+      [170, 340].forEach((gy) => {
+        ctxWG.beginPath();
+        ctxWG.moveTo(0, gy);
+        ctxWG.lineTo(512, gy);
+        ctxWG.stroke();
+      });
+      tex.vidrioGym = new THREE.CanvasTexture(cWinGym);
+      tex.vidrioGym.encoding = THREE.sRGBEncoding;
+
+      const cReja = document.createElement("canvas");
+      cReja.width = 256;
+      cReja.height = 256;
+      const ctxRe = cReja.getContext("2d");
+      ctxRe.fillStyle = "#14171a";
+      ctxRe.fillRect(0, 0, 256, 256);
+      ctxRe.fillStyle = "#3a4046";
+      for (let y = 10; y < 256; y += 22) {
+        ctxRe.fillRect(0, y, 256, 5);
+      }
+      ctxRe.fillStyle = "#525860";
+      ctxRe.fillRect(0, 0, 12, 256);
+      ctxRe.fillRect(122, 0, 12, 256);
+      ctxRe.fillRect(244, 0, 12, 256);
+      tex.rejaNegra = new THREE.CanvasTexture(cReja);
+      tex.rejaNegra.encoding = THREE.sRGBEncoding;
+
+      const cMalla = document.createElement("canvas");
+      cMalla.width = 128;
+      cMalla.height = 128;
+      const ctxM = cMalla.getContext("2d");
+      ctxM.clearRect(0, 0, 128, 128);
+      ctxM.strokeStyle = "rgba(180, 188, 194, 0.78)";
+      ctxM.lineWidth = 2;
+      for (let i = -128; i < 256; i += 14) {
+        ctxM.beginPath();
+        ctxM.moveTo(i, 0); ctxM.lineTo(i + 128, 128);
+        ctxM.moveTo(i + 128, 0); ctxM.lineTo(i, 128);
+        ctxM.stroke();
+      }
+      tex.mallaCiclon = new THREE.CanvasTexture(cMalla);
+      tex.mallaCiclon.wrapS = tex.mallaCiclon.wrapT = THREE.RepeatWrapping;
+      tex.mallaCiclon.repeat.set(8, 2);
+
+      const cPasto = document.createElement("canvas");
+      cPasto.width = 1024;
+      cPasto.height = 1024;
+      const ctxG = cPasto.getContext("2d");
+      ctxG.fillStyle = "#628c3e";
+      ctxG.fillRect(0, 0, 1024, 1024);
+      for (let i = 0; i < 45000; i++) {
+        const r = Math.random();
+        if (r < 0.45) ctxG.fillStyle = "rgba(76, 118, 46, 0.45)";
+        else if (r < 0.8) ctxG.fillStyle = "rgba(122, 152, 68, 0.42)";
+        else ctxG.fillStyle = "rgba(168, 156, 92, 0.35)";
+        ctxG.fillRect(Math.random() * 1024, Math.random() * 1024, 3, 5);
+      }
+      tex.pasto = new THREE.CanvasTexture(cPasto);
+      tex.pasto.encoding = THREE.sRGBEncoding;
+      tex.pasto.wrapS = tex.pasto.wrapT = THREE.RepeatWrapping;
+      tex.pasto.repeat.set(34, 30);
+
+      const cCarpa = document.createElement("canvas");
+      cCarpa.width = 256;
+      cCarpa.height = 256;
+      const ctxCa = cCarpa.getContext("2d");
+      for (let i = 0; i < 16; i++) {
+        ctxCa.fillStyle = i % 2 === 0 ? "#1864ab" : "#f8f9fa";
+        ctxCa.fillRect(i * 16, 0, 16, 256);
+      }
+      tex.carpaRayada = new THREE.CanvasTexture(cCarpa);
+      tex.carpaRayada.encoding = THREE.sRGBEncoding;
+
+      const cCel = document.createElement("canvas");
+      cCel.width = 128;
+      cCel.height = 256;
+      const ctxCel = cCel.getContext("2d");
+      ctxCel.clearRect(0, 0, 128, 256);
+      ctxCel.strokeStyle = "#f4f6f8";
+      ctxCel.lineWidth = 10;
+      ctxCel.strokeRect(5, 5, 118, 246);
+      ctxCel.lineWidth = 5;
+      for (let y = -128; y < 256; y += 28) {
+        ctxCel.beginPath();
+        ctxCel.moveTo(0, y); ctxCel.lineTo(128, y + 128);
+        ctxCel.moveTo(128, y); ctxCel.lineTo(0, y + 128);
+        ctxCel.stroke();
+      }
+      tex.celosiaCarpa = new THREE.CanvasTexture(cCel);
+      tex.celosiaCarpa.encoding = THREE.sRGBEncoding;
+
+      const cEst = document.createElement("canvas");
+      cEst.width = 256;
+      cEst.height = 256;
+      const ctxEst = cEst.getContext("2d");
+      ctxEst.fillStyle = "#2b3036";
+      ctxEst.fillRect(0, 0, 256, 256);
+      const prodColores = ["#e03131", "#f08c00", "#2f9e44", "#1971c2", "#f59f00", "#f8f9fa"];
+      for (let row = 20; row < 230; row += 42) {
+        ctxEst.fillStyle = "#adb5bd";
+        ctxEst.fillRect(10, row + 28, 236, 5);
+        for (let col = 16; col < 230; col += 24) {
+          ctxEst.fillStyle = prodColores[(row + col) % prodColores.length];
+          ctxEst.fillRect(col, row + 4, 18, 23);
+        }
+      }
+      tex.estantesKiosco = new THREE.CanvasTexture(cEst);
+      tex.estantesKiosco.encoding = THREE.sRGBEncoding;
+
+      const cAO = document.createElement("canvas");
+      cAO.width = 256;
+      cAO.height = 256;
+      const ctxAO = cAO.getContext("2d");
+      const gradAO = ctxAO.createRadialGradient(128, 128, 30, 128, 128, 126);
+      gradAO.addColorStop(0, "rgba(15, 20, 15, 0.56)");
+      gradAO.addColorStop(0.7, "rgba(15, 20, 15, 0.24)");
+      gradAO.addColorStop(1, "rgba(15, 20, 15, 0)");
+      ctxAO.fillStyle = gradAO;
+      ctxAO.fillRect(0, 0, 256, 256);
+      tex.sombraAO = new THREE.CanvasTexture(cAO);
+
+      mat.muro = new THREE.MeshStandardMaterial({
+        map: tex.estuco,
+        bumpMap: tex.estuco,
+        bumpScale: 0.03,
+        roughness: 0.85,
+      });
+      mat.muroLineas = new THREE.MeshStandardMaterial({
+        map: tex.estucoLineas,
+        bumpMap: tex.estucoLineas,
+        bumpScale: 0.035,
+        roughness: 0.85,
+      });
+      mat.pretil = new THREE.MeshStandardMaterial({
+        map: tex.concreto,
+        bumpMap: tex.concreto,
+        bumpScale: 0.04,
+        roughness: 0.82,
+      });
+      mat.azotea = new THREE.MeshStandardMaterial({
+        map: tex.azotea,
+        bumpMap: tex.azotea,
+        bumpScale: 0.05,
+        roughness: 0.9,
+      });
+      mat.techoRojo = new THREE.MeshStandardMaterial({
+        color: 0xb8382c,
+        bumpMap: tex.concreto,
+        bumpScale: 0.03,
+        roughness: 0.68,
+      });
+      mat.azulInst = new THREE.MeshStandardMaterial({
+        color: 0x164194,
+        roughness: 0.45,
+        metalness: 0.1,
+      });
+      mat.azulFernanda = new THREE.MeshStandardMaterial({
+        color: 0x0b5ed7,
+        roughness: 0.55,
+      });
+      mat.amarillo = new THREE.MeshStandardMaterial({
+        color: 0xf2b718,
+        roughness: 0.58,
+      });
+      mat.adoquin = new THREE.MeshStandardMaterial({
+        map: tex.adoquin,
+        bumpMap: tex.adoquin,
+        bumpScale: 0.03,
+        roughness: 0.9,
+      });
+      mat.piedraNegra = new THREE.MeshStandardMaterial({
+        map: tex.piedraNegra,
+        bumpMap: tex.piedraNegra,
+        bumpScale: 0.06,
+        roughness: 0.72,
+      });
+      mat.maderaCelosia = new THREE.MeshStandardMaterial({
+        color: 0xc87d4b,
+        roughness: 0.65,
+      });
+      mat.naranjaMuro = new THREE.MeshStandardMaterial({
+        color: 0xd96b27,
+        roughness: 0.78,
+      });
+      mat.posteGuinda = new THREE.MeshStandardMaterial({
+        color: 0x7c2326,
+        roughness: 0.48,
+        metalness: 0.45,
+      });
+      mat.vidrio = new THREE.MeshPhysicalMaterial({
+        map: tex.vidrio,
+        roughness: 0.1,
+        metalness: 0.15,
+        reflectivity: 0.95,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+        envMapIntensity: 1.5,
+      });
+      mat.vidrioGym = new THREE.MeshPhysicalMaterial({
+        map: tex.vidrioGym,
+        roughness: 0.12,
+        metalness: 0.1,
+        reflectivity: 0.92,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.1,
+        envMapIntensity: 1.35,
+      });
+      mat.policarbonato = new THREE.MeshPhysicalMaterial({
+        color: 0xeaf4fc,
+        roughness: 0.22,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+      });
+      mat.policarbonatoOscuro = new THREE.MeshPhysicalMaterial({
+        color: 0x3b332e,
+        roughness: 0.24,
+        metalness: 0.15,
+        transparent: true,
+        opacity: 0.84,
+        side: THREE.DoubleSide,
+      });
+      mat.rejaNegra = new THREE.MeshStandardMaterial({
+        map: tex.rejaNegra,
+        roughness: 0.45,
+        metalness: 0.6,
+      });
+      mat.mallaCiclon = new THREE.MeshStandardMaterial({
+        map: tex.mallaCiclon,
+        transparent: true,
+        alphaTest: 0.2,
+        side: THREE.DoubleSide,
+        roughness: 0.5,
+        metalness: 0.6,
+      });
+      mat.pavimento = new THREE.MeshStandardMaterial({
+        map: tex.pavimento,
+        bumpMap: tex.pavimento,
+        bumpScale: 0.02,
+        roughness: 0.85,
+      });
+      mat.metal = new THREE.MeshStandardMaterial({
+        color: 0xc2c8ce,
+        roughness: 0.35,
+        metalness: 0.75,
+      });
+      mat.aluminioBrillante = new THREE.MeshStandardMaterial({
+        color: 0xdce2e8,
+        roughness: 0.2,
+        metalness: 0.88,
+      });
+    }
+
+    // ============================================================================
+    // PAISAJE Y HORIZONTE
+    // ============================================================================
+    function construirPaisajeYHorizonte() {
+      const campusSuelo = new THREE.Mesh(
+        new THREE.PlaneGeometry(520, 440),
+        new THREE.MeshStandardMaterial({ map: tex.pasto, roughness: 0.94 })
+      );
+      campusSuelo.rotation.x = -Math.PI / 2;
+      campusSuelo.position.set(-40, 0, 45);
+      campusSuelo.receiveShadow = true;
+      scene.add(campusSuelo);
+
+      const cCampos = document.createElement("canvas");
+      cCampos.width = 1024;
+      cCampos.height = 1024;
+      const ctxF = cCampos.getContext("2d");
+      ctxF.fillStyle = "#9b8b5c";
+      ctxF.fillRect(0, 0, 1024, 1024);
+      const tonos = ["#b89f62", "#8e9654", "#c7b072", "#6e8244", "#a38d58", "#7c8c4c"];
+      for (let y = 0; y < 1024; y += 64) {
+        for (let x = 0; x < 1024; x += 96) {
+          ctxF.fillStyle = tonos[(x + y) % tonos.length];
+          ctxF.fillRect(x + 2, y + 2, 92, 60);
+        }
+      }
+      const texCampos = new THREE.CanvasTexture(cCampos);
+      texCampos.encoding = THREE.sRGBEncoding;
+      texCampos.wrapS = texCampos.wrapT = THREE.RepeatWrapping;
+      texCampos.repeat.set(7, 5);
+
+      const valle = new THREE.Mesh(
+        new THREE.PlaneGeometry(1600, 1200),
+        new THREE.MeshStandardMaterial({ map: texCampos, roughness: 0.96 })
+      );
+      valle.rotation.x = -Math.PI / 2;
+      valle.position.set(-40, -0.15, -200);
+      scene.add(valle);
+
+      const geomCerro = new THREE.PlaneGeometry(1550, 460, 110, 45);
+      geomCerro.rotateX(-Math.PI / 2);
+      const pos = geomCerro.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vz = pos.getZ(i);
+        const dx = (vx + 90) / 380;
+        const dz = vz / 175;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        let altura = Math.max(0, (1 - dist * dist * 0.85)) * 135;
+        altura += Math.sin(vx * 0.04) * Math.cos(vz * 0.05) * 4.5 * Math.max(0, 1 - dist);
+        pos.setY(i, Math.max(-1, altura));
+      }
+      geomCerro.computeVertexNormals();
+
+      const cerro = new THREE.Mesh(
+        geomCerro,
+        new THREE.MeshStandardMaterial({ color: 0x4b6e4e, roughness: 0.95 })
+      );
+      cerro.position.set(0, -0.5, -450);
+      scene.add(cerro);
+    }
+
+    // ============================================================================
+    // AVENIDA PRINCIPAL DIVIDIDA, GLORIETA Y CIRCUITO VIAL CONTINUO
+    // ============================================================================
+    function construirAvenidaDivididaYGlorieta() {
+      const gAv = new THREE.Group();
+      gAv.position.set(-23, 0, 6);
+      gAv.rotation.y = THREE.MathUtils.degToRad(-14.9);
+
+      crearTramoCalzadaLocal(gAv, 0, -6.5, 236, 8.5);
+      crearTramoCalzadaLocal(gAv, 0, 6.5, 236, 8.5);
+      gAv.add(crearBanquetaAmarilla(0, 0, 224, 3.6, 0.2));
+
+      for (let x = -98; x <= 98; x += 15) {
+        gAv.add(crearCipresRealista(x, 0, 11.2));
+        gAv.add(crearCipresRealista(x + 7.5, 0, 2.3));
+        gAv.add(crearPosteAlumbrado(x + 3.8, 0, 9.0));
+      }
+
+      [-65, -20, 25, 70].forEach((px) => {
+        for (let z = -10; z <= 10; z += 1.8) {
+          if (Math.abs(z) < 2.2) continue;
+          const franja = new THREE.Mesh(
+            new THREE.BoxGeometry(3.4, 0.02, 0.8),
+            Math.round(z) % 2 === 0 ? mat.amarillo : mat.muro
+          );
+          franja.position.set(px, 0.11, z);
+          gAv.add(franja);
+        }
+      });
+      scene.add(gAv);
+
+      // Glorieta de acceso principal
+      const gGlorieta = new THREE.Group();
+      gGlorieta.position.set(-148, 0, 85);
+
+      const anilloAsfalto = new THREE.Mesh(
+        new THREE.CylinderGeometry(15, 15, 0.1, 36),
+        mat.pavimento
+      );
+      anilloAsfalto.position.y = 0.05;
+      anilloAsfalto.receiveShadow = true;
+      gGlorieta.add(anilloAsfalto);
+
+      const bordeGlorieta = new THREE.Mesh(
+        new THREE.CylinderGeometry(7.8, 7.8, 0.22, 32),
+        mat.amarillo
+      );
+      bordeGlorieta.position.y = 0.11;
+      gGlorieta.add(bordeGlorieta);
+
+      const islaGlorieta = new THREE.Mesh(
+        new THREE.CylinderGeometry(7.5, 7.5, 0.24, 32),
+        new THREE.MeshStandardMaterial({ map: tex.pasto, roughness: 0.94 })
+      );
+      islaGlorieta.position.y = 0.12;
+      islaGlorieta.receiveShadow = true;
+      gGlorieta.add(islaGlorieta);
+      scene.add(gGlorieta);
+
+      // Conector vial continuo entre Glorieta y Entrada Principal TESJo
+      const gConectorEntrada = new THREE.Group();
+      gConectorEntrada.position.set(-155, 0, 102);
+      gConectorEntrada.rotation.y = THREE.MathUtils.degToRad(-24);
+      crearTramoCalzadaLocal(gConectorEntrada, 0, 0, 11.5, 34);
+      gConectorEntrada.add(crearBanquetaAmarilla(-6.3, 0, 1.2, 32, 0.18));
+      gConectorEntrada.add(crearBanquetaAmarilla(6.3, 0, 1.2, 32, 0.18));
+      scene.add(gConectorEntrada);
+
+      // Vialidad Sur continua conectada desde la glorieta hasta el sector este
+      const gViaSur = new THREE.Group();
+      gViaSur.position.set(-64, 0, 92.5);
+      gViaSur.rotation.y = THREE.MathUtils.degToRad(-12);
+      crearTramoCalzadaLocal(gViaSur, 0, 0, 168, 9.5);
+      gViaSur.add(crearBanquetaAmarilla(0, -5.2, 166, 1.1, 0.18));
+      gViaSur.add(crearBanquetaAmarilla(0, 5.2, 166, 1.1, 0.18));
+      scene.add(gViaSur);
+    }
+
+    function crearTramoCalzadaLocal(grupoPadre, x, z, w, d) {
+      const via = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, d), mat.pavimento);
+      via.position.set(x, 0.05, z);
+      via.receiveShadow = true;
+      grupoPadre.add(via);
+    }
+
+    // ============================================================================
+    // ENTRADA PRINCIPAL DEL TESJo
+    // ============================================================================
+    function construirEntradaPrincipalTESJo() {
+      const gEntrada = new THREE.Group();
+      gEntrada.position.set(-164, 0, 121);
+      gEntrada.rotation.y = THREE.MathUtils.degToRad(-60);
+
+      const pisoAcceso = new THREE.Mesh(new THREE.BoxGeometry(24, 0.12, 22), mat.pavimento);
+      pisoAcceso.position.y = 0.06;
+      pisoAcceso.receiveShadow = true;
+      gEntrada.add(pisoAcceso);
+
+      const totem = new THREE.Mesh(new THREE.BoxGeometry(4.2, 8.6, 4.2), mat.piedraNegra);
+      totem.position.set(-6.2, 4.3, 0);
+      totem.castShadow = true;
+      totem.receiveShadow = true;
+      gEntrada.add(totem);
+
+      const texPlacaTESJo = crearTexturaPlacaEntradaTESJo();
+      const matPlaca = new THREE.MeshStandardMaterial({
+        map: texPlacaTESJo,
+        roughness: 0.35,
+        metalness: 0.25,
+      });
+
+      const placaFrente = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.4, 0.15), matPlaca);
+      placaFrente.position.set(-6.2, 5.4, 2.15);
+      gEntrada.add(placaFrente);
+
+      const placaLateral = new THREE.Mesh(new THREE.BoxGeometry(0.15, 4.4, 3.4), matPlaca);
+      placaLateral.position.set(-4.05, 5.4, 0);
+      gEntrada.add(placaLateral);
+
+      const caseta = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.8, 5.2), mat.muro);
+      caseta.position.set(7.2, 1.9, 0);
+      caseta.castShadow = true;
+      caseta.receiveShadow = true;
+      gEntrada.add(caseta);
+
+      const ventanaCaseta = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.5, 0.2), mat.vidrio);
+      ventanaCaseta.position.set(7.2, 2.25, 2.62);
+      gEntrada.add(ventanaCaseta);
+
+      const losaTecho = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.55, 5.6), mat.muro);
+      losaTecho.position.set(2.3, 4.05, 0);
+      losaTecho.castShadow = true;
+      losaTecho.receiveShadow = true;
+      gEntrada.add(losaTecho);
+
+      const vigaMadera = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.28, 0.4), mat.maderaCelosia);
+      vigaMadera.position.set(0.2, 3.65, 1.8);
+      gEntrada.add(vigaMadera);
+
+      for (let i = 0; i < 6; i++) {
+        const barroteIzq = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.8, 0.22), mat.maderaCelosia);
+        barroteIzq.position.set(-3.6 + i * 0.48, 1.9, 1.8);
+        barroteIzq.castShadow = true;
+        gEntrada.add(barroteIzq);
+
+        const barroteDer = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.8, 0.22), mat.maderaCelosia);
+        barroteDer.position.set(2.4 + i * 0.46, 1.9, 1.8);
+        barroteDer.castShadow = true;
+        gEntrada.add(barroteDer);
+      }
+
+      const bardaIzq = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 0.4), mat.muro);
+      bardaIzq.position.set(-10.2, 0.9, 1.6);
+      bardaIzq.castShadow = true;
+      gEntrada.add(bardaIzq);
+
+      const jardineraInt = crearBanquetaAmarilla(-1.2, -9.5, 6.2, 3.4, 0.35);
+      gEntrada.add(jardineraInt);
+
+      scene.add(gEntrada);
+
+      // SEGUNDA ENTRADA + MURO LETRAS/LOGO TESJo + ESTACIONAMIENTO
+      const gSegundaEntrada = new THREE.Group();
+      gSegundaEntrada.position.set(-146.5, 0, 128.5);
+      gSegundaEntrada.rotation.y = THREE.MathUtils.degToRad(-51);
+
+      const mBlanco = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.7, side: THREE.DoubleSide });
+      const mAzul = new THREE.MeshStandardMaterial({ color: 0x164194, roughness: 0.45 });
+      const mAdoquinRojo = new THREE.MeshStandardMaterial({ color: 0x9c4c46, roughness: 0.88 });
+      const mAsfalto = new THREE.MeshStandardMaterial({ color: 0x3b4046, roughness: 0.92 });
+      const mMetal = new THREE.MeshStandardMaterial({ color: 0xd0d5dd, roughness: 0.35, metalness: 0.6 });
+      const mNegro = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.6 });
+      const mAmarillo = new THREE.MeshStandardMaterial({ color: 0xf59f00, roughness: 0.6 });
+      const mVidrio = new THREE.MeshStandardMaterial({
+        color: 0x8ecae6,
+        roughness: 0.15,
+        transparent: true,
+        opacity: 0.55,
+      });
+      const mPoliOscuro = new THREE.MeshStandardMaterial({
+        color: 0x5c646d,
+        roughness: 0.35,
+        transparent: true,
+        opacity: 0.88,
+        side: THREE.DoubleSide,
+      });
+
+      const canvasLetras = document.createElement("canvas");
+      canvasLetras.width = 1024;
+      canvasLetras.height = 384;
+      const ctxL = canvasLetras.getContext("2d");
+      ctxL.fillStyle = "#f4f6f8";
+      ctxL.fillRect(0, 0, 1024, 384);
+      ctxL.fillStyle = "#164194";
+      ctxL.fillRect(0, 360, 1024, 24);
+      ctxL.fillStyle = "#5c646d";
+      ctxL.font = "bold 54px Arial, sans-serif";
+      ctxL.textAlign = "right";
+      ctxL.fillText("TECNOLOGICO DE", 980, 115);
+      ctxL.fillText("ESTUDIOS SUPERIORES", 980, 205);
+      ctxL.fillText("DE JOCOTITLAN", 980, 295);
+      const texLetrasTESJo = new THREE.CanvasTexture(canvasLetras);
+      const matMuroLetras = new THREE.MeshStandardMaterial({
+        map: texLetrasTESJo,
+        roughness: 0.65,
+        side: THREE.DoubleSide,
+      });
+
+      const canvasLogo = document.createElement("canvas");
+      canvasLogo.width = 512;
+      canvasLogo.height = 512;
+      const ctxG = canvasLogo.getContext("2d");
+      ctxG.fillStyle = "#b85233";
+      ctxG.fillRect(0, 0, 512, 512);
+      ctxG.strokeStyle = "#8a3a22";
+      ctxG.lineWidth = 3;
+      for (let y = 0; y < 512; y += 22) {
+        ctxG.beginPath();
+        ctxG.moveTo(0, y);
+        ctxG.lineTo(512, y);
+        ctxG.stroke();
+        const offset = (y / 22) % 2 === 0 ? 0 : 28;
+        for (let x = offset; x < 512; x += 56) {
+          ctxG.beginPath();
+          ctxG.moveTo(x, y);
+          ctxG.lineTo(x, y + 22);
+          ctxG.stroke();
+        }
+      }
+      ctxG.beginPath();
+      ctxG.arc(256, 256, 175, 0, Math.PI * 2);
+      ctxG.fillStyle = "#0e56a8";
+      ctxG.fill();
+      ctxG.lineWidth = 10;
+      ctxG.strokeStyle = "#7a321c";
+      ctxG.stroke();
+      ctxG.strokeStyle = "#dce3ec";
+      ctxG.lineWidth = 7;
+      ctxG.beginPath();
+      ctxG.arc(256, 200, 62, Math.PI * 0.85, Math.PI * 2.15);
+      ctxG.stroke();
+      ctxG.beginPath();
+      ctxG.moveTo(165, 255);
+      ctxG.lineTo(256, 222);
+      ctxG.lineTo(347, 255);
+      ctxG.stroke();
+      ctxG.fillStyle = "#e9eef5";
+      ctxG.font = "bold 66px Arial, sans-serif";
+      ctxG.textAlign = "center";
+      ctxG.fillText("TESJo", 256, 338);
+      const texMedallonLadrillo = new THREE.CanvasTexture(canvasLogo);
+      const matMuroMedallon = new THREE.MeshStandardMaterial({
+        map: texMedallonLadrillo,
+        roughness: 0.75,
+        side: THREE.DoubleSide,
+      });
+
+      const gTorniquetes = new THREE.Group();
+      gTorniquetes.position.set(-14.5, 0, 1.5);
+
+      const pisoTorn = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.15, 8.6), mAdoquinRojo);
+      pisoTorn.position.y = 0.075;
+      pisoTorn.receiveShadow = true;
+      gTorniquetes.add(pisoTorn);
+
+      [-3.0, -1.5, 0, 1.5, 3.0].forEach((lx) => {
+        const lineaAm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.02, 7.2), mAmarillo);
+        lineaAm.position.set(lx, 0.16, 0);
+        gTorniquetes.add(lineaAm);
+      });
+
+      [-4.2, 4.2].forEach((wx) => {
+        const muroBajoT = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.2, 7.8), mBlanco);
+        muroBajoT.position.set(wx, 0.6, 0);
+        muroBajoT.castShadow = true;
+        gTorniquetes.add(muroBajoT);
+
+        const filoAzulT = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 7.84), mAzul);
+        filoAzulT.position.set(wx, 0.15, 0);
+        gTorniquetes.add(filoAzulT);
+
+        const vidrioT = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.75, 7.6), mVidrio);
+        vidrioT.position.set(wx, 2.08, 0);
+        gTorniquetes.add(vidrioT);
+      });
+
+      const bovedaTecho = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.3, 5.3, 8.4, 20, 1, true, -0.85, 1.7),
+        mPoliOscuro
+      );
+      bovedaTecho.rotation.x = Math.PI / 2;
+      bovedaTecho.position.set(0, -1.3, 0);
+      bovedaTecho.castShadow = true;
+      gTorniquetes.add(bovedaTecho);
+
+      [-3.9, -1.95, 0, 1.95, 3.9].forEach((az) => {
+        const arcoMetal = new THREE.Mesh(new THREE.TorusGeometry(5.25, 0.05, 8, 24, 1.7), mBlanco);
+        arcoMetal.rotation.z = Math.PI / 2 - 0.85;
+        arcoMetal.position.set(0, -1.3, az);
+        gTorniquetes.add(arcoMetal);
+      });
+
+      [-2.5, -1.25, 0.0, 1.25, 2.5].forEach((tx) => {
+        const cuerpoTorn = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.0, 0.8), mMetal);
+        cuerpoTorn.position.set(tx, 0.62, 0.3);
+        cuerpoTorn.castShadow = true;
+        gTorniquetes.add(cuerpoTorn);
+
+        const lector = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.22, 0.14), mNegro);
+        lector.position.set(tx, 1.22, 0.45);
+        gTorniquetes.add(lector);
+
+        const aspa = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.58, 6), mMetal);
+        aspa.rotation.z = Math.PI / 2;
+        aspa.position.set(tx + 0.32, 0.78, 0.3);
+        gTorniquetes.add(aspa);
+      });
+
+      const escritorioGuardia = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.0, 1.5), mBlanco);
+      escritorioGuardia.position.set(-3.4, 0.62, 1.1);
+      escritorioGuardia.castShadow = true;
+      gTorniquetes.add(escritorioGuardia);
+
+      gSegundaEntrada.add(gTorniquetes);
+
+      const pisoPlaza = new THREE.Mesh(new THREE.BoxGeometry(22, 0.14, 16), mAdoquinRojo);
+      pisoPlaza.position.set(0, 0.07, 4.5);
+      pisoPlaza.receiveShadow = true;
+      gSegundaEntrada.add(pisoPlaza);
+
+      const muroCurvoBlanco = new THREE.Mesh(
+        new THREE.CylinderGeometry(11.5, 11.5, 3.0, 28, 1, true, -0.45, 0.58),
+        matMuroLetras
+      );
+      muroCurvoBlanco.position.set(-2.5, 1.5, -9.5);
+      muroCurvoBlanco.castShadow = true;
+      gSegundaEntrada.add(muroCurvoBlanco);
+
+      const muroCurvoLadrillo = new THREE.Mesh(
+        new THREE.CylinderGeometry(11.6, 11.6, 3.45, 28, 1, true, 0.13, 0.32),
+        matMuroMedallon
+      );
+      muroCurvoLadrillo.position.set(-2.5, 1.72, -9.5);
+      muroCurvoLadrillo.castShadow = true;
+      gSegundaEntrada.add(muroCurvoLadrillo);
+
+      const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 6.8, 10), mMetal);
+      asta.position.set(-1.0, 3.4, 1.9);
+      asta.castShadow = true;
+      gSegundaEntrada.add(asta);
+
+      const bandera = new THREE.Mesh(
+        new THREE.BoxGeometry(1.7, 1.0, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x006847, roughness: 0.6 })
+      );
+      bandera.position.set(-1.85, 6.1, 1.9);
+      gSegundaEntrada.add(bandera);
+
+      const gRejaPlaza = new THREE.Group();
+      gRejaPlaza.position.set(6.8, 0, 0.8);
+      const zocloReja = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.32, 0.24), mBlanco);
+      zocloReja.position.y = 0.16;
+      gRejaPlaza.add(zocloReja);
+
+      for (let rx = -3.2; rx <= 3.2; rx += 0.35) {
+        const barrote = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.25, 0.08), mBlanco);
+        barrote.position.set(rx, 1.28, 0);
+        gRejaPlaza.add(barrote);
+      }
+      gSegundaEntrada.add(gRejaPlaza);
+
+      const gVehicular = new THREE.Group();
+      gVehicular.position.set(-28.5, 0, -22.5);
+      gVehicular.rotation.y = THREE.MathUtils.degToRad(38);
+
+      const casetaBaja = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.75, 4.0), mBlanco);
+      casetaBaja.position.set(-4.5, 1.38, -2.5);
+      casetaBaja.castShadow = true;
+      gVehicular.add(casetaBaja);
+
+      const torreonAlto = new THREE.Mesh(new THREE.BoxGeometry(2.4, 5.2, 2.6), mBlanco);
+      torreonAlto.position.set(-2.5, 2.6, -2.2);
+      torreonAlto.castShadow = true;
+      gVehicular.add(torreonAlto);
+
+      const guarnicionGlorieta = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.4, 0.26, 24), mAmarillo);
+      guarnicionGlorieta.position.set(-3.5, 0.13, 2.6);
+      gVehicular.add(guarnicionGlorieta);
+
+      const tierraGlorieta = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.15, 2.15, 0.3, 24),
+        new THREE.MeshStandardMaterial({ color: 0x495057, roughness: 0.95 })
+      );
+      tierraGlorieta.position.set(-3.5, 0.15, 2.6);
+      gVehicular.add(tierraGlorieta);
+
+      [
+        [-4.1, 2.3, 0.8],
+        [-3.1, 3.0, 0.72],
+        [-2.9, 2.0, 0.68],
+      ].forEach(([ax, az, rad]) => {
+        const arb = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(rad, 1),
+          new THREE.MeshStandardMaterial({ color: 0x3b6326, roughness: 0.9 })
+        );
+        arb.position.set(ax, 0.72, az);
+        arb.castShadow = true;
+        gVehicular.add(arb);
+      });
+
+      const asfaltoEstac = new THREE.Mesh(new THREE.BoxGeometry(22, 0.12, 19), mAsfalto);
+      asfaltoEstac.position.set(-14.5, 0.06, 7.5);
+      asfaltoEstac.receiveShadow = true;
+      gVehicular.add(asfaltoEstac);
+
+      for (let bx = -13.5; bx <= -5.5; bx += 0.55) {
+        const boya = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), mAmarillo);
+        boya.position.set(bx, 0.12, 4.2);
+        gVehicular.add(boya);
+      }
+
+      const flechaBlanca = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.02, 0.24), mBlanco);
+      flechaBlanca.position.set(-9.5, 0.13, 5.6);
+      gVehicular.add(flechaBlanca);
+
+      const gPortonVeh = new THREE.Group();
+      gPortonVeh.position.set(-9.5, 0, 2.6);
+      for (let px = -3.6; px <= 3.6; px += 0.32) {
+        const barroteP = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.5, 0.09), mBlanco);
+        barroteP.position.set(px, 1.3, 0);
+        gPortonVeh.add(barroteP);
+      }
+      const travesanoSup = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.12, 0.12), mBlanco);
+      travesanoSup.position.y = 2.38;
+      gPortonVeh.add(travesanoSup);
+      const travesanoInf = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.12, 0.12), mBlanco);
+      travesanoInf.position.y = 0.24;
+      gPortonVeh.add(travesanoInf);
+      gVehicular.add(gPortonVeh);
+
+      const coloresAutos = [0xc92a2a, 0xf1f3f5, 0x212529, 0xadb5bd, 0x1864ab];
+      for (let i = 0; i < 5; i++) {
+        gVehicular.add(crearAutoDetallado(-20.5 + i * 2.7, 12.2, 0, coloresAutos[i], false));
+      }
+
+      gVehicular.add(crearCipresRealista(-22.5, 8.5, 8.2));
+      gVehicular.add(crearCipresRealista(-21.2, 6.2, 7.2));
+
+      gSegundaEntrada.add(gVehicular);
+      scene.add(gSegundaEntrada);
+    }
+
+    // ============================================================================
+    // NÚCLEO CENTRAL DEL CAMPUS (CIRCUITO CONTINUO DE ANDADORES Y ÁREAS VERDES)
+    // ============================================================================
+    function construirNucleoCampus() {
+      const g = new THREE.Group();
+      g.position.set(-34, 0, 12);
+      g.rotation.y = -0.26;
+
+      // 1. Vialidad Perimetral Oeste continua
+      const gViaOeste = new THREE.Group();
+      gViaOeste.position.set(-95.5, 0, 32);
+      crearTramoCalzadaLocal(gViaOeste, 0, 0, 11.5, 118);
+      gViaOeste.add(crearBanquetaAmarilla(-6.3, 0, 1.2, 116, 0.18));
+      gViaOeste.add(crearBanquetaAmarilla(6.3, 0, 1.4, 116, 0.18));
+      g.add(gViaOeste);
+
+      const gEstExterior = new THREE.Group();
+      gEstExterior.position.set(-111.5, 0, 74.5);
+      const estExterior = new THREE.Mesh(new THREE.BoxGeometry(14, 0.12, 28), mat.pavimento);
+      estExterior.position.set(0, 0.06, 0);
+      estExterior.receiveShadow = true;
+      gEstExterior.add(estExterior);
+      gEstExterior.add(crearBanquetaAmarilla(7.6, 0, 1.4, 28, 0.18));
+
+      const paleta = [0xd62828, 0xf1f3f5, 0x22262e, 0x1b4965, 0x8d99ae, 0x3a5a40];
+      for (let i = 0; i < 4; i++) {
+        gEstExterior.add(crearAutoDetallado(0, -10 + i * 5.2, Math.PI / 2, paleta[i], false));
+      }
+      g.add(gEstExterior);
+
+      const gEstMotos = new THREE.Group();
+      gEstMotos.position.set(44, 0, 62.5);
+      const estMotos = new THREE.Mesh(new THREE.BoxGeometry(14, 0.12, 10), mat.pavimento);
+      estMotos.position.set(0, 0.06, 0);
+      estMotos.receiveShadow = true;
+      gEstMotos.add(estMotos);
+      gEstMotos.add(crearBanquetaAmarilla(0, -5.5, 14, 1.1, 0.18));
+
+      for (let mx = -5; mx <= 5; mx += 2.0) {
+        const rayaMoto = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 3.2), mat.muro);
+        rayaMoto.position.set(mx, 0.13, 0);
+        gEstMotos.add(rayaMoto);
+      }
+      g.add(gEstMotos);
+
+      // 2. RED CONTINUA DE ANDADORES PEATONALES
+      const andadorCentral = crearAndadorConAdoquin(1.5, 46.8, 102, 5.2, true);
+      g.add(andadorCentral);
+
+      const andadorTrans1 = crearAndadorConAdoquin(-47, 54.0, 5.0, 82, false);
+      g.add(andadorTrans1);
+
+      const andadorTrans2 = crearAndadorConAdoquin(47, 25.5, 5.0, 48, false);
+      g.add(andadorTrans2);
+
+      const andadorNorteD = crearAndadorConAdoquin(-47, 4.5, 5.0, 22, false);
+      g.add(andadorNorteD);
+
+      const andadorAlfa = crearAndadorRampaAuditorioAlfa(-62.5, 43.2, 3.8, 27);
+      andadorAlfa.rotation.y = THREE.MathUtils.degToRad(90);
+      g.add(andadorAlfa);
+
+      // 3. ÁREAS VERDES INSTITUCIONALES ENMARCADAS
+      g.add(crearJardinDelimitado(-28.5, 33.5, 19.5, 16.5));
+      g.add(crearJardinDelimitado(8.0, 21.0, 14.0, 14.0));
+      g.add(crearJardinDelimitado(-40.5, 67.5, 8.0, 22.0));
+      g.add(crearJardinDelimitado(-11.5, 66.5, 7.5, 22.0));
+
+      // 4. Edificio C Realista
+      const edifC = crearEdificioCRealista();
+      edifC.position.set(-61.5, 0, 62.5);
+      edifC.rotation.y = THREE.MathUtils.degToRad(90);
+      g.add(edifC);
+
+      // 5. Biblioteca (Edificio D) Realista
+      const biblioD = crearEdificioBibliotecaD();
+      biblioD.position.set(-59.5, 0, 26);
+      g.add(biblioD);
+
+      g.add(crearPantallaLEDExterior(-49.8, 34.5, -Math.PI / 2));
+
+      const botesD = crearBotesDoblesAzules(-35.2, 16.3);
+      g.add(botesD);
+
+      // 6. Auditorio Alfa, GYM ACRISTALADO REALISTA y 2 Carpas
+      const alfa = crearAuditorioAlfaConPuerta();
+      alfa.position.set(-80.5, 0, 42.5);
+      alfa.rotation.y = THREE.MathUtils.degToRad(90);
+      g.add(alfa);
+
+      const gym = crearGymRealista();
+      gym.position.set(-82.5, 0, 24.5);
+      g.add(gym);
+
+      const carpasGym = crearCarpasYMesitasB(-68.5, 11.3);
+      g.add(carpasGym);
+
+      // 7. EDIFICIO B FIDEDIGNO
+      const edifB = crearEdificioBRealista();
+      edifB.position.set(-25.5, 0, 67.5);
+      edifB.rotation.y = THREE.MathUtils.degToRad(-90);
+      g.add(edifB);
+
+      const carpasB = crearCarpasYMesitasB(-28.5, 87.5);
+      carpasB.rotation.y = THREE.MathUtils.degToRad(90);
+      g.add(carpasB);
+
+      // 8. Estacionamiento P, EDIFICIO E REALISTA, Lab Audiovisual/Gastronomía, Velaria y Edificio H
+      const gEstP = new THREE.Group();
+      gEstP.position.set(-40.5, 0, 14.5);
+      gEstP.rotation.y = THREE.MathUtils.degToRad(95);
+      const losaP = new THREE.Mesh(new THREE.BoxGeometry(22, 0.12, 16), mat.pavimento);
+      losaP.position.set(0, 0.06, 0);
+      losaP.receiveShadow = true;
+      gEstP.add(losaP);
+
+      const cajonAzul = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 0.02, 4.8),
+        new THREE.MeshStandardMaterial({ color: 0x1e6bb8 })
+      );
+      cajonAzul.position.set(-7, 0.13, -4);
+      gEstP.add(cajonAzul);
+
+      for (let i = 0; i < 4; i++) {
+        gEstP.add(crearAutoDetallado(-7 + i * 4.0, -4, 0, paleta[i % paleta.length], i === 1));
+        if (i !== 2) {
+          gEstP.add(crearAutoDetallado(-7 + i * 4.0, 5, Math.PI, paleta[(i + 2) % paleta.length], false));
+        }
+      }
+      g.add(gEstP);
+
+      const edifE = crearEdificioERealista();
+      edifE.position.set(-8, 0, 31.5);
+      edifE.rotation.y = THREE.MathUtils.degToRad(-90);
+      g.add(edifE);
+
+      const torre = crearTorreTelecomunicaciones(30, 116, 44);
+      g.add(torre);
+
+      const labGastronomia = crearEdificioLabGastronomiaRealista();
+      labGastronomia.position.set(2.5, 0, 64.5);
+      labGastronomia.rotation.y = THREE.MathUtils.degToRad(-5);
+      g.add(labGastronomia);
+
+      const gVel = crearVelariaRealista();
+      gVel.position.set(25.5, 0, 31.5);
+      gVel.scale.set(0.88, 0.9, 0.88);
+      g.add(gVel);
+
+      const edifH = crearEdificioHRealista();
+      edifH.position.set(27, 0, 62.5);
+      g.add(edifH);
+
+      construirMonumentoCampana(g, -37.5, 34.5);
+
+      [[-26, 28], [-31, 38], [8, 16], [12, 25], [16, 53], [-41, 62]].forEach(([ax, az]) =>
+        g.add(crearArbolFrondosoRealista(ax, az))
+      );
+
+      scene.add(g);
+    }
+
+    function crearJardinDelimitado(x, z, w, d) {
+      const gJardin = new THREE.Group();
+      gJardin.position.set(x, 0, z);
+
+      const marco = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.16, d),
+        mat.amarillo
+      );
+      marco.position.y = 0.08;
+      marco.receiveShadow = true;
+      gJardin.add(marco);
+
+      const cesped = new THREE.Mesh(
+        new THREE.BoxGeometry(w - 0.45, 0.19, d - 0.45),
+        new THREE.MeshStandardMaterial({ color: 0x4f7d32, roughness: 0.92 })
+      );
+      cesped.position.y = 0.095;
+      cesped.receiveShadow = true;
+      gJardin.add(cesped);
+
+      return gJardin;
+    }
+
+    // ============================================================================
+    // SECTOR NORTE UNIFICADO (CONSTRUCCIONES DE FERNANDA: F, K, AULAS NORTE,
+    // TALLER DE MECATRÓNICA Y CANCHA DE BÁSQUETBOL — SIN DUPLICAR C NI D)
+    // ============================================================================
+    function construirSectorNorteUnificado() {
+      const gNorte = new THREE.Group();
+      // Alineación paralela a la avenida principal (-14.9°)
+      gNorte.position.set(-28, 0, -24);
+      gNorte.rotation.y = THREE.MathUtils.degToRad(-14.9);
+
+      // 1. EDIFICIO F (Diseño detallado de Fernanda con escaleras exteriores y muros azules)
+      const edifF = crearEdificioFFernanda();
+      edifF.position.set(-54, 0, -10);
+      gNorte.add(edifF);
+
+      // 2. EDIFICIO K (Diseño detallado de Fernanda con fachada acristalada y columnas amarillas)
+      const edifK = crearEdificioKFernanda();
+      edifK.position.set(-14, 0, -8);
+      gNorte.add(edifK);
+
+      // 3. MÓDULO DE AULAS NORTE (Construcción de Fernanda en sector norte-este)
+      const aulasNorte = crearAulasNorteFernanda();
+      aulasNorte.position.set(22, 0, -10);
+      gNorte.add(aulasNorte);
+
+      // 4. TALLER DE MECATRÓNICA (Construcción de Fernanda en extremo este)
+      const tallerMeca = crearTallerMecatronicaFernanda();
+      tallerMeca.position.set(58, 0, -9);
+      gNorte.add(tallerMeca);
+
+      // 5. CANCHA DE BÁSQUETBOL (Construcción de Fernanda junto al sector norte-este)
+      const cancha = crearCanchaBasquetFernanda();
+      cancha.position.set(58, 0, -32);
+      gNorte.add(cancha);
+
+      // Andador peatonal continuo frente a los edificios del sector norte
+      gNorte.add(crearAndadorConAdoquin(2, 4.5, 146, 4.5, true));
+
+      // Arbolado de acompañamiento en sector norte
+      [-74, -34, 4, 40, 78].forEach((ax) => {
+        gNorte.add(crearArbolFrondosoRealista(ax, -22));
+      });
+
+      scene.add(gNorte);
+    }
+
+    function crearEdificioFFernanda() {
+      const g = new THREE.Group();
+      const w = 24.0;
+      const h = 8.4;
+      const d = 12.0;
+
+      const sombra = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 4, d + 4),
+        new THREE.MeshBasicMaterial({ map: tex.sombraAO, transparent: true, depthWrite: false })
+      );
+      sombra.rotation.x = -Math.PI / 2;
+      sombra.position.y = 0.03;
+      g.add(sombra);
+
+      // Cuerpo principal de 2 niveles
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat.muroLineas);
+      cuerpo.position.y = h / 2;
+      cuerpo.castShadow = true;
+      cuerpo.receiveShadow = true;
+      g.add(cuerpo);
+
+      // Rodapié y remate superior azul institucional
+      const zocalo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.35, d + 0.16), mat.azulFernanda);
+      zocalo.position.y = 0.175;
+      g.add(zocalo);
+
+      const pretil = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.85, d + 0.4), mat.pretil);
+      pretil.position.y = h + 0.42;
+      pretil.castShadow = true;
+      g.add(pretil);
+
+      const losaMedia = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.35, d + 0.3), mat.pretil);
+      losaMedia.position.y = h / 2;
+      losaMedia.castShadow = true;
+      g.add(losaMedia);
+
+      const techo = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d), mat.azotea);
+      techo.position.y = h + 0.85;
+      g.add(techo);
+
+      // Muros azules característicos en el centro de ambas fachadas (detalle de Fernanda)
+      [d / 2 + 0.08, -d / 2 - 0.08].forEach((fz) => {
+        const muroAzulCentro = new THREE.Mesh(new THREE.BoxGeometry(3.4, h, 0.25), mat.azulFernanda);
+        muroAzulCentro.position.set(0, h / 2, fz);
+        muroAzulCentro.castShadow = true;
+        g.add(muroAzulCentro);
+      });
+
+      // Ventanales en ambos niveles y fachadas
+      [-8.5, -4.5, 4.5, 8.5].forEach((vx) => {
+        [2.1, 6.2].forEach((vy) => {
+          const winF = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 0.16), mat.vidrio);
+          winF.position.set(vx, vy, d / 2 + 0.04);
+          g.add(winF);
+
+          const winB = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 0.16), mat.vidrio);
+          winB.position.set(vx, vy, -d / 2 - 0.04);
+          g.add(winB);
+        });
+      });
+
+      // Escaleras exteriores metálicas laterales (detalle distintivo del Edificio F de Fernanda)
+      [-w / 2 - 1.1, w / 2 + 1.1].forEach((sx) => {
+        const descanso = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.25, 3.2), mat.pretil);
+        descanso.position.set(sx, h / 2, 0);
+        descanso.castShadow = true;
+        g.add(descanso);
+
+        const rampa1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.2, 5.4), mat.pretil);
+        rampa1.position.set(sx, h / 4, 2.2);
+        rampa1.rotation.x = 0.72;
+        rampa1.castShadow = true;
+        g.add(rampa1);
+
+        const barandal = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 3.2), mat.aluminioBrillante);
+        barandal.position.set(sx + (sx < 0 ? -0.95 : 0.95), h / 2 + 0.55, 0);
+        g.add(barandal);
+      });
+
+      // Placa "F"
+      const placaF = new THREE.Mesh(
+        new THREE.BoxGeometry(1.45, 1.45, 0.24),
+        new THREE.MeshStandardMaterial({ map: crearPlacaLetra("F"), roughness: 0.35 })
+      );
+      placaF.position.set(w / 2 - 1.4, h - 0.85, d / 2 + 0.22);
+      g.add(placaF);
+
+      return g;
+    }
+
+    function crearEdificioKFernanda() {
+      const g = new THREE.Group();
+      const w = 16.5;
+      const h = 8.4;
+      const d = 12.0;
+
+      const sombra = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 3.5, d + 3.5),
+        new THREE.MeshBasicMaterial({ map: tex.sombraAO, transparent: true, depthWrite: false })
+      );
+      sombra.rotation.x = -Math.PI / 2;
+      sombra.position.y = 0.03;
+      g.add(sombra);
+
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat.muroLineas);
+      cuerpo.position.y = h / 2;
+      cuerpo.castShadow = true;
+      cuerpo.receiveShadow = true;
+      g.add(cuerpo);
+
+      const zocalo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.35, d + 0.16), mat.azulFernanda);
+      zocalo.position.y = 0.175;
+      g.add(zocalo);
+
+      const pretil = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, 0.8, d + 0.45), mat.pretil);
+      pretil.position.y = h + 0.4;
+      pretil.castShadow = true;
+      g.add(pretil);
+
+      const losaMedia = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.35, d + 0.3), mat.pretil);
+      losaMedia.position.y = h / 2;
+      g.add(losaMedia);
+
+      // Fachada acristalada modular y columnas amarillas (estilo Fernanda)
+      [-5.2, -1.7, 1.7, 5.2].forEach((vx) => {
+        [2.1, 6.2].forEach((vy) => {
+          const winF = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.3, 0.16), mat.vidrioGym);
+          winF.position.set(vx, vy, d / 2 + 0.04);
+          g.add(winF);
+
+          const winB = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.3, 0.16), mat.vidrioGym);
+          winB.position.set(vx, vy, -d / 2 - 0.04);
+          g.add(winB);
+        });
+      });
+
+      [-7.0, -3.5, 0, 3.5, 7.0].forEach((cx) => {
+        const colAmarilla = new THREE.Mesh(new THREE.BoxGeometry(0.42, h, 0.42), mat.amarillo);
+        colAmarilla.position.set(cx, h / 2, d / 2 + 0.15);
+        colAmarilla.castShadow = true;
+        g.add(colAmarilla);
+      });
+
+      // Placa "K"
+      const placaK = new THREE.Mesh(
+        new THREE.BoxGeometry(1.45, 1.45, 0.24),
+        new THREE.MeshStandardMaterial({ map: crearPlacaLetra("K"), roughness: 0.35 })
+      );
+      placaK.position.set(w / 2 - 1.3, h - 0.85, d / 2 + 0.22);
+      g.add(placaK);
+
+      return g;
+    }
+
+    function crearAulasNorteFernanda() {
+      const g = new THREE.Group();
+      const w = 18.0;
+      const h = 4.6;
+      const d = 10.5;
+
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat.muro);
+      cuerpo.position.y = h / 2;
+      cuerpo.castShadow = true;
+      cuerpo.receiveShadow = true;
+      g.add(cuerpo);
+
+      const zocalo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.15, 0.32, d + 0.15), mat.azulInst);
+      zocalo.position.y = 0.16;
+      g.add(zocalo);
+
+      const pretil = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.65, d + 0.4), mat.pretil);
+      pretil.position.y = h + 0.32;
+      pretil.castShadow = true;
+      g.add(pretil);
+
+      // Acceso central y ventanas con columnas amarillas (diseño de Fernanda)
+      const puerta = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.5, 0.2), mat.vidrioGym);
+      puerta.position.set(0, 1.35, d / 2 + 0.05);
+      g.add(puerta);
+
+      [-5.6, 5.6].forEach((vx) => {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.85, 0.18), mat.vidrio);
+        win.position.set(vx, 2.4, d / 2 + 0.04);
+        g.add(win);
+      });
+
+      [-8.4, -2.2, 2.2, 8.4].forEach((cx) => {
+        const colAm = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, 0.45), mat.amarillo);
+        colAm.position.set(cx, h / 2, d / 2 + 0.14);
+        colAm.castShadow = true;
+        g.add(colAm);
+      });
+
+      return g;
+    }
+
+    function crearTallerMecatronicaFernanda() {
+      const g = new THREE.Group();
+      const w = 22.0;
+      const h = 6.2;
+      const d = 13.0;
+
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat.muroLineas);
+      cuerpo.position.y = h / 2;
+      cuerpo.castShadow = true;
+      cuerpo.receiveShadow = true;
+      g.add(cuerpo);
+
+      const zocalo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.35, d + 0.16), mat.azulFernanda);
+      zocalo.position.y = 0.175;
+      g.add(zocalo);
+
+      // Cubierta industrial metálica tipo nave
+      const techoNave = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.35, d + 0.6), mat.metal);
+      techoNave.position.y = h + 0.18;
+      techoNave.castShadow = true;
+      g.add(techoNave);
+
+      // Portón industrial de acceso al taller
+      const porton = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.8, 0.22), mat.azulInst);
+      porton.position.set(-5.5, 1.9, d / 2 + 0.05);
+      g.add(porton);
+
+      // Ventanales altos de iluminación
+      [-5.5, 1.5, 7.2].forEach((vx) => {
+        const winAlta = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.35, 0.18), mat.vidrio);
+        winAlta.position.set(vx, 4.75, d / 2 + 0.04);
+        g.add(winAlta);
+      });
+
+      const rotulo = new THREE.Mesh(
+        new THREE.BoxGeometry(9.5, 0.72, 0.14),
+        new THREE.MeshStandardMaterial({
+          map: crearTexturaRotuloLab("TALLER DE MECATRÓNICA"),
+          roughness: 0.35,
+        })
+      );
+      rotulo.position.set(3.5, h - 0.55, d / 2 + 0.12);
+      g.add(rotulo);
+
+      return g;
+    }
+
+    function crearCanchaBasquetFernanda() {
+      const g = new THREE.Group();
+      const w = 28.0;
+      const d = 15.0;
+
+      // Guarnición exterior amarilla
+      const borde = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.16, d + 0.8), mat.amarillo);
+      borde.position.y = 0.08;
+      borde.receiveShadow = true;
+      g.add(borde);
+
+      // Superficie deportiva azul institucional con textura de líneas reglamentarias
+      const cCancha = document.createElement("canvas");
+      cCancha.width = 1024;
+      cCancha.height = 512;
+      const ctx = cCancha.getContext("2d");
+
+      ctx.fillStyle = "#164194";
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Zona pintada naranja/terracota
+      ctx.fillStyle = "#c85a32";
+      ctx.fillRect(40, 176, 170, 160);
+      ctx.fillRect(814, 176, 170, 160);
+      ctx.beginPath();
+      ctx.arc(512, 256, 62, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Líneas blancas reglamentarias
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(40, 32, 944, 448);
+      ctx.beginPath();
+      ctx.moveTo(512, 32);
+      ctx.lineTo(512, 480);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(512, 256, 62, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeRect(40, 176, 170, 160);
+      ctx.strokeRect(814, 176, 170, 160);
+
+      // Arcos de 3 puntos
+      ctx.beginPath();
+      ctx.arc(95, 256, 185, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(929, 256, 185, Math.PI / 2, (3 * Math.PI) / 2);
+      ctx.stroke();
+
+      const texCancha = new THREE.CanvasTexture(cCancha);
+      texCancha.encoding = THREE.sRGBEncoding;
+
+      const losa = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.18, d),
+        new THREE.MeshStandardMaterial({ map: texCancha, roughness: 0.72 })
+      );
+      losa.position.y = 0.09;
+      losa.receiveShadow = true;
+      g.add(losa);
+
+      // Postes, tableros acrílicos y aros naranjas en ambos extremos
+      [-1, 1].forEach((dir) => {
+        const px = dir * (w / 2 - 1.1);
+        const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.8, 10), mat.metal);
+        poste.position.set(px, 1.9, 0);
+        poste.castShadow = true;
+        g.add(poste);
+
+        const brazo = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.12), mat.metal);
+        brazo.position.set(px - dir * 0.5, 3.35, 0);
+        g.add(brazo);
+
+        const tablero = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 1.15, 1.8),
+          new THREE.MeshPhysicalMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.72,
+            roughness: 0.15,
+          })
+        );
+        tablero.position.set(px - dir * 1.05, 3.45, 0);
+        tablero.castShadow = true;
+        g.add(tablero);
+
+        const aro = new THREE.Mesh(
+          new THREE.TorusGeometry(0.26, 0.03, 8, 20),
+          new THREE.MeshStandardMaterial({ color: 0xe8590c, roughness: 0.4 })
+        );
+        aro.rotation.x = Math.PI / 2;
+        aro.position.set(px - dir * 1.36, 3.05, 0);
+        g.add(aro);
+      });
+
+      return g;
+    }
+
+    // ============================================================================
+    // MALLA PERIMETRAL CICLÓNICA DEL TERRENO DEL CAMPUS
+    // ============================================================================
+    function construirMallaPerimetralCampus() {
+      const gCerco = new THREE.Group();
+
+      // Vértices que delimitan el perímetro completo del terreno del TESJo
+      const puntos = [
+        new THREE.Vector3(-178, 0, 142),  // Esquina Suroeste (junto a acceso principal)
+        new THREE.Vector3(68, 0, 136),    // Esquina Sureste (detrás del sector sur / gimnasio)
+        new THREE.Vector3(82, 0, -56),    // Esquina Noreste (detrás de Mecatrónica / Cancha)
+        new THREE.Vector3(-135, 0, -68),  // Esquina Noroeste (detrás de Edificio F)
+        new THREE.Vector3(-178, 0, 142),  // Cierre del polígono
+      ];
+
+      const matPosteCerco = new THREE.MeshStandardMaterial({
+        color: 0x868e96,
+        metalness: 0.65,
+        roughness: 0.4,
+      });
+
+      const alturaMalla = 2.6;
+
+      for (let i = 0; i < puntos.length - 1; i++) {
+        const p1 = puntos[i];
+        const p2 = puntos[i + 1];
+        const dx = p2.x - p1.x;
+        const dz = p2.z - p1.z;
+        const longitud = Math.hypot(dx, dz);
+        const angulo = Math.atan2(dz, dx);
+
+        // Textura repetida proporcionalmente a la longitud del tramo
+        const texTramo = tex.mallaCiclon.clone();
+        texTramo.needsUpdate = true;
+        texTramo.repeat.set(Math.max(4, Math.round(longitud / 3.5)), 2);
+
+        const matTramo = new THREE.MeshStandardMaterial({
+          map: texTramo,
+          transparent: true,
+          alphaTest: 0.2,
+          side: THREE.DoubleSide,
+          roughness: 0.5,
+          metalness: 0.6,
+        });
+
+        const pañoMalla = new THREE.Mesh(
+          new THREE.PlaneGeometry(longitud, alturaMalla),
+          matTramo
+        );
+        pañoMalla.position.set((p1.x + p2.x) / 2, alturaMalla / 2 + 0.15, (p1.z + p2.z) / 2);
+        pañoMalla.rotation.y = -angulo;
+        gCerco.add(pañoMalla);
+
+        // Barra superior metálica
+        const tuboSup = new THREE.Mesh(
+          new THREE.BoxGeometry(longitud, 0.06, 0.06),
+          matPosteCerco
+        );
+        tuboSup.position.set((p1.x + p2.x) / 2, alturaMalla + 0.15, (p1.z + p2.z) / 2);
+        tuboSup.rotation.y = -angulo;
+        gCerco.add(tuboSup);
+
+        // Postes verticales cada 4.5 metros
+        const numPostes = Math.floor(longitud / 4.5);
+        for (let j = 0; j <= numPostes; j++) {
+          const t = j / numPostes;
+          const px = p1.x + dx * t;
+          const pz = p1.z + dz * t;
+
+          const poste = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.055, 0.065, alturaMalla + 0.25, 8),
+            matPosteCerco
+          );
+          poste.position.set(px, (alturaMalla + 0.25) / 2, pz);
+          poste.castShadow = true;
+          gCerco.add(poste);
+        }
+      }
+
+      scene.add(gCerco);
+    }
+
+    // ============================================================================
+    // EDIFICIO LABORATORIO AUDIOVISUAL / TALLER DE GASTRONOMÍA
+    // ============================================================================
+    function crearEdificioLabGastronomiaRealista() {
+      const g = new THREE.Group();
+      const w = 14.2;
+      const h = 8.4;
+      const d = 22.4;
+      const xIzqB = -w / 2;
+      const xDerH = w / 2;
+      const zFrente = d / 2;
+      const zAtrasE = -d / 2;
+
+      const sombraBase = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 3.6, d + 3.6),
+        new THREE.MeshBasicMaterial({ map: tex.sombraAO, transparent: true, depthWrite: false })
+      );
+      sombraBase.rotation.x = -Math.PI / 2;
+      sombraBase.position.y = 0.03;
+      g.add(sombraBase);
+
+      const cuerpoSup = new THREE.Mesh(new THREE.BoxGeometry(w, h - 3.6, d), mat.muroLineas);
+      cuerpoSup.position.y = 3.6 + (h - 3.6) / 2;
+      cuerpoSup.castShadow = true;
+      cuerpoSup.receiveShadow = true;
+      g.add(cuerpoSup);
+
+      const nucleoPB = new THREE.Mesh(new THREE.BoxGeometry(w - 2.6, 3.6, d), mat.muro);
+      nucleoPB.position.y = 1.8;
+      nucleoPB.castShadow = true;
+      nucleoPB.receiveShadow = true;
+      g.add(nucleoPB);
+
+      const pisoPB = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.16, d), mat.pavimento);
+      pisoPB.position.y = 0.08;
+      pisoPB.receiveShadow = true;
+      g.add(pisoPB);
+
+      const rodapie = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.28, d + 0.16), mat.azulInst);
+      rodapie.position.y = 0.14;
+      g.add(rodapie);
+
+      const azotea = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 0.15, d - 0.3), mat.azotea);
+      azotea.position.y = h - 0.08;
+      azotea.receiveShadow = true;
+      g.add(azotea);
+
+      const pretilSup = new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, 1.45, d + 0.28), mat.muro);
+      pretilSup.position.y = h - 0.72;
+      pretilSup.castShadow = true;
+      g.add(pretilSup);
+
+      const matPilastraLab = new THREE.MeshStandardMaterial({ color: 0x768e9c, roughness: 0.78 });
+      const matPuertaBlanca = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.42 });
+      const zPilastras = [-7.2, -4.0, -0.8, 2.4, 5.6, 8.8];
+
+      [-d / 2 - 0.18, d / 2 + 0.18].forEach((mz) => {
+        [xIzqB - 0.15, xDerH + 0.15].forEach((mx) => {
+          const muroPunta = new THREE.Mesh(new THREE.BoxGeometry(0.75, h + 0.08, 1.45), mat.muroLineas);
+          muroPunta.position.set(mx, (h + 0.08) / 2, mz);
+          muroPunta.castShadow = true;
+          muroPunta.receiveShadow = true;
+          g.add(muroPunta);
+
+          const basePuntaAzul = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.28, 1.5), mat.azulInst);
+          basePuntaAzul.position.set(mx, 0.14, mz);
+          g.add(basePuntaAzul);
+        });
+      });
+
+      const vigaMediaB = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.85, d - 1.2), mat.muro);
+      vigaMediaB.position.set(xIzqB - 0.14, 4.12, 0);
+      vigaMediaB.castShadow = true;
+      g.add(vigaMediaB);
+
+      const antepechoAltoB = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.62, d - 1.6), mat.muro);
+      antepechoAltoB.position.set(xIzqB - 0.12, 4.65, 0);
+      antepechoAltoB.rotation.z = 0.28;
+      antepechoAltoB.castShadow = true;
+      g.add(antepechoAltoB);
+
+      const winAltaB = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.15, d - 1.8), mat.vidrio);
+      winAltaB.position.set(xIzqB - 0.04, 5.85, 0);
+      g.add(winAltaB);
+
+      [-8.8, -5.6].forEach((mz) => {
+        const muroBajoB = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.55, 2.85), mat.muro);
+        muroBajoB.position.set(xIzqB - 0.08, 1.35, mz);
+        muroBajoB.castShadow = true;
+        g.add(muroBajoB);
+
+        const winAltaIzqB = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.65, 2.85), mat.vidrio);
+        winAltaIzqB.position.set(xIzqB - 0.06, 3.05, mz);
+        g.add(winAltaIzqB);
+      });
+
+      [-2.4, 0.8, 4.0, 7.2].forEach((dz) => {
+        const marcoP = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.35, 1.15), mat.piedraNegra);
+        marcoP.position.set(xIzqB + 1.32, 1.28, dz);
+        g.add(marcoP);
+
+        const hojaP = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.24, 1.02), matPuertaBlanca);
+        hojaP.position.set(xIzqB + 1.3, 1.26, dz);
+        g.add(hojaP);
+      });
+
+      zPilastras.forEach((pz) => {
+        const pilSupB = new THREE.Mesh(new THREE.BoxGeometry(0.52, 2.35, 0.68), matPilastraLab);
+        pilSupB.position.set(xIzqB - 0.16, 5.82, pz);
+        pilSupB.castShadow = true;
+        g.add(pilSupB);
+
+        const pilInfB = new THREE.Mesh(new THREE.BoxGeometry(0.52, 3.55, 0.68), matPilastraLab);
+        pilInfB.position.set(xIzqB - 0.16, 1.85, pz);
+        pilInfB.castShadow = true;
+        g.add(pilInfB);
+
+        const tabiqueB = new THREE.Mesh(new THREE.BoxGeometry(1.35, 3.55, 0.24), mat.muro);
+        tabiqueB.position.set(xIzqB + 0.65, 1.85, pz);
+        g.add(tabiqueB);
+      });
+
+      const gRampaB = new THREE.Group();
+      gRampaB.position.set(xIzqB - 2.45, 0, 0.8);
+      gRampaB.rotation.y = THREE.MathUtils.degToRad(66);
+
+      const bordeRampaAzul = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.24, 4.8), mat.azulInst);
+      bordeRampaAzul.position.y = 0.12;
+      bordeRampaAzul.rotation.x = -0.06;
+      bordeRampaAzul.castShadow = true;
+      gRampaB.add(bordeRampaAzul);
+
+      const superficieRampa = new THREE.Mesh(
+        new THREE.BoxGeometry(2.22, 0.26, 4.65),
+        new THREE.MeshStandardMaterial({ color: 0x7d4943, roughness: 0.92 })
+      );
+      superficieRampa.position.y = 0.13;
+      superficieRampa.rotation.x = -0.06;
+      gRampaB.add(superficieRampa);
+      g.add(gRampaB);
+
+      const vigaMediaH = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.85, d - 1.2), mat.muro);
+      vigaMediaH.position.set(xDerH + 0.14, 4.12, 0);
+      vigaMediaH.castShadow = true;
+      g.add(vigaMediaH);
+
+      const letreroIzqH = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.62, 8.8),
+        new THREE.MeshStandardMaterial({
+          map: crearTexturaRotuloLab("LABORATORIO AUDIOVISUAL"),
+          roughness: 0.35,
+        })
+      );
+      letreroIzqH.position.set(xDerH + 0.42, 4.14, -5.1);
+      g.add(letreroIzqH);
+
+      const letreroDerH = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.62, 8.8),
+        new THREE.MeshStandardMaterial({
+          map: crearTexturaRotuloLab("TALLER DE GASTRONOMÍA"),
+          roughness: 0.35,
+        })
+      );
+      letreroDerH.position.set(xDerH + 0.42, 4.14, 5.1);
+      g.add(letreroDerH);
+
+      const antepechoAltoH = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.62, d - 1.6), mat.muro);
+      antepechoAltoH.position.set(xDerH + 0.12, 4.65, 0);
+      antepechoAltoH.rotation.z = -0.28;
+      antepechoAltoH.castShadow = true;
+      g.add(antepechoAltoH);
+
+      const winAltaH = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.15, d - 1.8), mat.vidrio);
+      winAltaH.position.set(xDerH + 0.04, 5.85, 0);
+      g.add(winAltaH);
+
+      [-8.8, -5.6, -2.4].forEach((mz) => {
+        const muroFondoH = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.55, 2.85), mat.muro);
+        muroFondoH.position.set(xDerH - 1.25, 1.85, mz);
+        g.add(muroFondoH);
+      });
+
+      [0.8, 4.0].forEach((wz) => {
+        const muroWinH = new THREE.Mesh(new THREE.BoxGeometry(0.22, 3.55, 2.85), mat.muro);
+        muroWinH.position.set(xDerH - 1.25, 1.85, wz);
+        g.add(muroWinH);
+
+        const winGastro = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.75, 1.25), mat.vidrio);
+        winGastro.position.set(xDerH - 1.22, 2.15, wz);
+        g.add(winGastro);
+      });
+
+      const puertaBlancaGastro = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.35, 1.15), matPuertaBlanca);
+      puertaBlancaGastro.position.set(xDerH - 1.25, 1.28, 7.1);
+      g.add(puertaBlancaGastro);
+
+      const rejillaBlancaH = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.15, 0.95), matPuertaBlanca);
+      rejillaBlancaH.position.set(xDerH - 0.1, 0.72, 9.75);
+      g.add(rejillaBlancaH);
+
+      zPilastras.forEach((pz) => {
+        const pilSupH = new THREE.Mesh(new THREE.BoxGeometry(0.52, 2.35, 0.68), matPilastraLab);
+        pilSupH.position.set(xDerH + 0.16, 5.82, pz);
+        pilSupH.castShadow = true;
+        g.add(pilSupH);
+
+        const pilInfH = new THREE.Mesh(new THREE.BoxGeometry(0.52, 3.55, 0.68), matPilastraLab);
+        pilInfH.position.set(xDerH + 0.16, 1.85, pz);
+        pilInfH.castShadow = true;
+        g.add(pilInfH);
+
+        const tabiqueH = new THREE.Mesh(new THREE.BoxGeometry(1.35, 3.55, 0.24), mat.muro);
+        tabiqueH.position.set(xDerH - 0.65, 1.85, pz);
+        g.add(tabiqueH);
+      });
+
+      const bordeAndadorH = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, d + 1.2), mat.azulInst);
+      bordeAndadorH.position.set(xDerH + 1.5, 0.09, 0);
+      bordeAndadorH.receiveShadow = true;
+      g.add(bordeAndadorH);
+
+      const pisoAndadorH = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.2, d + 0.8), mat.pavimento);
+      pisoAndadorH.position.set(xDerH + 1.5, 0.1, 0);
+      pisoAndadorH.receiveShadow = true;
+      g.add(pisoAndadorH);
+
+      const matSillaRoja = new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.45 });
+      [7.0, 8.0].forEach((sz) => {
+        const silla = new THREE.Group();
+        silla.position.set(xDerH + 0.95, 0.2, sz);
+        const asiento = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.45), matSillaRoja);
+        asiento.position.y = 0.45;
+        silla.add(asiento);
+        const respaldo = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.45), matSillaRoja);
+        respaldo.position.set(-0.19, 0.68, 0);
+        silla.add(respaldo);
+        g.add(silla);
+      });
+
+      const gCuboEsc = new THREE.Group();
+      gCuboEsc.position.set(1.8, 0, zFrente + 0.55);
+
+      const muroCubo = new THREE.Mesh(new THREE.BoxGeometry(3.4, h - 0.35, 1.35), matPilastraLab);
+      muroCubo.position.y = (h - 0.35) / 2;
+      muroCubo.castShadow = true;
+      muroCubo.receiveShadow = true;
+      gCuboEsc.add(muroCubo);
+
+      const huecoEscalera = new THREE.Mesh(
+        new THREE.BoxGeometry(2.25, 4.35, 0.95),
+        new THREE.MeshStandardMaterial({ color: 0x46342c, roughness: 0.88 })
+      );
+      huecoEscalera.position.set(0, 3.65, 0.25);
+      gCuboEsc.add(huecoEscalera);
+
+      const rampaEscalera = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.22, 2.4), mat.pretil);
+      rampaEscalera.position.set(-0.15, 2.95, 0.15);
+      rampaEscalera.rotation.x = -0.58;
+      gCuboEsc.add(rampaEscalera);
+
+      const aletaVertical = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.6, 0.55), mat.muro);
+      aletaVertical.position.set(0.45, 3.85, 0.55);
+      gCuboEsc.add(aletaVertical);
+
+      const remateBlancoCubo = new THREE.Mesh(new THREE.BoxGeometry(3.65, 1.85, 1.65), mat.muro);
+      remateBlancoCubo.position.set(0, h - 0.52, 0.12);
+      remateBlancoCubo.castShadow = true;
+      gCuboEsc.add(remateBlancoCubo);
+
+      g.add(gCuboEsc);
+
+      const faldonAtrasE = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.72, 0.45), mat.muro);
+      faldonAtrasE.position.set(0, 4.25, zAtrasE - 0.12);
+      faldonAtrasE.rotation.x = -0.22;
+      faldonAtrasE.castShadow = true;
+      g.add(faldonAtrasE);
+
+      return g;
+    }
+
+    // ============================================================================
+    // EDIFICIO H REALISTA (COMEDOR / CAFETERÍA) + ESTACIONAMIENTO LATERAL
+    // ============================================================================
+    function crearEdificioHRealista() {
+      const g = new THREE.Group();
+      const w = 22.8;
+      const h = 4.65;
+      const d = 16.4;
+      const zFrenteVelaria = -d / 2;
+      const zAtras = d / 2;
+
+      const sombraBase = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 4.0, d + 4.0),
+        new THREE.MeshBasicMaterial({ map: tex.sombraAO, transparent: true, depthWrite: false })
+      );
+      sombraBase.rotation.x = -Math.PI / 2;
+      sombraBase.position.y = 0.03;
+      g.add(sombraBase);
+
+      const zocalo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.42, d + 0.2), mat.muro);
+      zocalo.position.y = 0.21;
+      zocalo.castShadow = true;
+      zocalo.receiveShadow = true;
+      g.add(zocalo);
+
+      const cenefaAzul = new THREE.Mesh(new THREE.BoxGeometry(w + 0.26, 0.18, d + 0.26), mat.azulInst);
+      cenefaAzul.position.y = 0.48;
+      g.add(cenefaAzul);
+
+      const matTechoH = new THREE.MeshStandardMaterial({ color: 0x5c636a, roughness: 0.75 });
+      [-w / 4, w / 4].forEach((tx, idx) => {
+        const dir = idx === 0 ? 1 : -1;
+        const faldTecho = new THREE.Mesh(new THREE.BoxGeometry(w / 2 + 0.6, 0.25, d + 0.8), matTechoH);
+        faldTecho.position.set(tx, h + 0.35, 0);
+        faldTecho.rotation.z = dir * 0.08;
+        faldTecho.castShadow = true;
+        g.add(faldTecho);
+      });
+
+      const cristalFrente = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, h - 0.6, 0.16), mat.vidrioGym);
+      cristalFrente.position.set(0, 0.55 + (h - 0.6) / 2, zFrenteVelaria);
+      g.add(cristalFrente);
+
+      const marcoAccesoH = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.35, 0.24), mat.aluminioBrillante);
+      marcoAccesoH.position.set(-2.2, 1.72, zFrenteVelaria - 0.05);
+      g.add(marcoAccesoH);
+
+      const frenteLetrero = new THREE.Mesh(new THREE.BoxGeometry(15.2, 1.35, 0.45), mat.muro);
+      frenteLetrero.position.set(-0.6, h + 0.45, zFrenteVelaria - 0.15);
+      frenteLetrero.castShadow = true;
+      g.add(frenteLetrero);
+
+      const letreroNombreH = new THREE.Mesh(
+        new THREE.BoxGeometry(12.2, 0.82, 0.1),
+        new THREE.MeshStandardMaterial({
+          map: crearTexturaRotuloLab("TECNOLÓGICO DE ESTUDIOS SUPERIORES DE JOCOTITLÁN"),
+          roughness: 0.35,
+        })
+      );
+      letreroNombreH.position.set(-1.4, h + 0.45, zFrenteVelaria - 0.39);
+      g.add(letreroNombreH);
+
+      const placaH = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 1.15, 0.22),
+        new THREE.MeshStandardMaterial({ map: crearPlacaLetra("H"), roughness: 0.35 })
+      );
+      placaH.position.set(5.45, h + 0.45, zFrenteVelaria - 0.38);
+      placaH.castShadow = true;
+      g.add(placaH);
+
+      const cristalIzq = new THREE.Mesh(new THREE.BoxGeometry(0.16, h - 0.6, d - 0.1), mat.vidrioGym);
+      cristalIzq.position.set(-w / 2, 0.55 + (h - 0.6) / 2, 0);
+      g.add(cristalIzq);
+
+      const bordeAzulIzq = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, d + 12), mat.azulInst);
+      bordeAzulIzq.position.set(-w / 2 - 4.2, 0.08, -2);
+      bordeAzulIzq.receiveShadow = true;
+      g.add(bordeAzulIzq);
+
+      const andadorAzulIzq = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, d + 11.6), mat.pavimento);
+      andadorAzulIzq.position.set(-w / 2 - 4.2, 0.09, -2);
+      andadorAzulIzq.receiveShadow = true;
+      g.add(andadorAzulIzq);
+
+      const posteEsferaIzq = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.4, 10), mat.muro);
+      posteEsferaIzq.position.set(-w / 2 - 1.5, 2.2, -5.2);
+      posteEsferaIzq.castShadow = true;
+      g.add(posteEsferaIzq);
+
+      const esferaLuz = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 14, 14),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3bf, emissiveIntensity: 0.4 })
+      );
+      esferaLuz.position.set(-w / 2 - 1.5, 4.5, -5.2);
+      g.add(esferaLuz);
+
+      const cristalDer = new THREE.Mesh(new THREE.BoxGeometry(0.16, h - 0.6, d - 0.1), mat.vidrioGym);
+      cristalDer.position.set(w / 2, 0.55 + (h - 0.6) / 2, 0);
+      g.add(cristalDer);
+
+      const pretilAltoAtras = new THREE.Mesh(new THREE.BoxGeometry(w - 2.4, 1.45, 5.2), mat.muro);
+      pretilAltoAtras.position.set(0, h + 0.85, 2.2);
+      pretilAltoAtras.castShadow = true;
+      g.add(pretilAltoAtras);
+
+      g.add(crearBanquetaAmarilla(w / 2 + 2.4, -2.5, 3.2, d + 6, 0.18));
+      g.add(crearBanquetaAmarilla(w / 2 + 8.5, -6.5, 11.0, 3.2, 0.18));
+
+      const muroAtrasIzq = new THREE.Mesh(new THREE.BoxGeometry(8.5, 3.65, 2.6), mat.muro);
+      muroAtrasIzq.position.set(-6.4, 1.82, zAtras - 0.6);
+      muroAtrasIzq.castShadow = true;
+      muroAtrasIzq.receiveShadow = true;
+      g.add(muroAtrasIzq);
+
+      const muroAtrasDer = new THREE.Mesh(new THREE.BoxGeometry(9.2, 3.85, 3.2), mat.muro);
+      muroAtrasDer.position.set(5.6, 1.92, zAtras - 0.4);
+      muroAtrasDer.castShadow = true;
+      muroAtrasDer.receiveShadow = true;
+      g.add(muroAtrasDer);
+
+      const fondoPuertaAtras = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.55, 1.8), mat.muro);
+      fondoPuertaAtras.position.set(-0.6, 1.78, zAtras - 1.2);
+      g.add(fondoPuertaAtras);
+
+      const puertaServicioH = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.25, 0.16), mat.muro);
+      puertaServicioH.position.set(-0.6, 1.15, zAtras - 0.28);
+      g.add(puertaServicioH);
+
+      const mureteAtrasH = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.05, 1.2), mat.muro);
+      mureteAtrasH.position.set(4.2, 0.52, zAtras + 1.4);
+      mureteAtrasH.castShadow = true;
+      g.add(mureteAtrasH);
+
+      const gEstH = new THREE.Group();
+      gEstH.position.set(w / 2 + 21.5, 0, -4.5);
+
+      const losaEstH = new THREE.Mesh(new THREE.BoxGeometry(24, 0.12, 32), mat.pavimento);
+      losaEstH.position.y = 0.06;
+      losaEstH.receiveShadow = true;
+      gEstH.add(losaEstH);
+
+      gEstH.add(crearBanquetaAmarilla(0, 0, 2.2, 26, 0.2));
+
+      const coloresAutos = [0xf8f9fa, 0x1d3557, 0xe9ecef, 0x9b2226, 0xd9ed92, 0xadb5bd];
+      for (let i = 0; i < 6; i++) {
+        const az = -10.5 + i * 4.2;
+        gEstH.add(crearAutoDetallado(-4.2, az, Math.PI / 2, coloresAutos[i], i === 0));
+        gEstH.add(crearAutoDetallado(4.2, az, -Math.PI / 2, coloresAutos[(i + 2) % coloresAutos.length], i === 3));
+      }
+
+      const gPuntoReunion = new THREE.Group();
+      gPuntoReunion.position.set(-10.5, 0, -11.5);
+      const postePR = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 8), mat.metal);
+      postePR.position.y = 1.25;
+      gPuntoReunion.add(postePR);
+
+      const letreroVerde = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 1.15, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x1b7a43, roughness: 0.4 })
+      );
+      letreroVerde.position.y = 2.15;
+      letreroVerde.castShadow = true;
+      gPuntoReunion.add(letreroVerde);
+      gEstH.add(gPuntoReunion);
+
+      gEstH.add(crearCipresDorado(-9.5, -3.5, 6.2));
+      gEstH.add(crearCipresDorado(-9.5, 10.5, 6.4));
+      [-12, -6, 0, 6, 12].forEach((pz) => {
+        gEstH.add(crearCipresRealista(11.5, pz, 11.5));
+      });
+
+      g.add(gEstH);
+
+      return g;
+    }
+
+    function crearTexturaRotuloLab(texto) {
+      const c = document.createElement("canvas");
+      c.width = 1024;
+      c.height = 96;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#eceae4";
+      ctx.fillRect(0, 0, 1024, 96);
+
+      ctx.fillStyle = "#164194";
+      ctx.font = "900 44px Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(texto, 512, 50);
+
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    // ============================================================================
+    // EDIFICIO E REALISTA
+    // ============================================================================
+    function crearEdificioERealista() {
+      const g = new THREE.Group();
+      const w = 28.6;
+      const h = 8.7;
+      const d = 14.2;
+      const zFrente = d / 2;
+
+      const sombraBase = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 3.6, d + 3.6),
+        new THREE.MeshBasicMaterial({ map: tex.sombraAO, transparent: true, depthWrite: false })
+      );
+      sombraBase.rotation.x = -Math.PI / 2;
+      sombraBase.position.y = 0.03;
+      g.add(sombraBase);
+
+      const anchoAla = 11.45;
+      [-8.55, 8.55].forEach((ax) => {
+        const ala = new THREE.Mesh(new THREE.BoxGeometry(anchoAla, h, d), mat.muroLineas);
+        ala.position.set(ax, h / 2, 0);
+        ala.castShadow = true;
+        ala.receiveShadow = true;
+        g.add(ala);
+
+        const rodapieAla = new THREE.Mesh(new THREE.BoxGeometry(anchoAla + 0.14, 0.28, d + 0.16), mat.azulInst);
+        rodapieAla.position.set(ax, 0.14, 0);
+        g.add(rodapieAla);
+      });
+
+      const techoAtrio = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.85, d), mat.muroLineas);
+      techoAtrio.position.set(0, h - 0.92, 0);
+      techoAtrio.castShadow = true;
+      g.add(techoAtrio);
+
+      const pisoAtrio = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.18, d), mat.pavimento);
+      pisoAtrio.position.set(0, 0.09, 0);
+      pisoAtrio.receiveShadow = true;
+      g.add(pisoAtrio);
+
+      const azotea = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 0.15, d - 0.3), mat.azotea);
+      azotea.position.y = h - 0.08;
+      azotea.receiveShadow = true;
+      g.add(azotea);
+
+      const pretilSup = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 1.85, d + 0.35), mat.muro);
+      pretilSup.position.set(0, h - 0.92, 0);
+      pretilSup.castShadow = true;
+      g.add(pretilSup);
+
+      [-8.6, 8.6].forEach((fx) => {
+        const faldonFrente = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.98, 0.65), mat.muro);
+        faldonFrente.position.set(fx, 4.18, zFrente + 0.32);
+        faldonFrente.rotation.x = 0.24;
+        faldonFrente.castShadow = true;
+        g.add(faldonFrente);
+
+        const faldonAtras = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.98, 0.65), mat.muro);
+        faldonAtras.position.set(fx, 4.18, -zFrente - 0.32);
+        faldonAtras.rotation.x = -0.24;
+        faldonAtras.castShadow = true;
+        g.add(faldonAtras);
+      });
+
+      const xModulosE = [-12.6, -9.8, -7.0, -4.2, 4.2, 7.0, 9.8, 12.6];
+      xModulosE.forEach((mx) => {
+        const winSupF = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.05, 0.18), mat.vidrio);
+        winSupF.position.set(mx, 5.75, zFrente + 0.06);
+        g.add(winSupF);
+
+        const winSupA = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.05, 0.18), mat.vidrio);
+        winSupA.position.set(mx, 5.75, -zFrente - 0.06);
+        g.add(winSupA);
+
+        const winInfF = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.25, 0.18), mat.vidrio);
+        winInfF.position.set(mx, 2.15, zFrente + 0.06);
+        g.add(winInfF);
+
+        const winInfA = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.25, 0.18), mat.vidrio);
+        winInfA.position.set(mx, 2.15, -zFrente - 0.06);
+        g.add(winInfA);
+      });
+
+      [-11.2, -8.4, -5.6, 5.6, 8.4, 11.2].forEach((px) => {
+        const pilF = new THREE.Mesh(new THREE.BoxGeometry(0.48, 7.4, 0.45), mat.pretil);
+        pilF.position.set(px, 3.7, zFrente + 0.16);
+        pilF.castShadow = true;
+        g.add(pilF);
+
+        const pilA = new THREE.Mesh(new THREE.BoxGeometry(0.48, 7.4, 0.45), mat.pretil);
+        pilA.position.set(px, 3.7, -zFrente - 0.16);
+        pilA.castShadow = true;
+        g.add(pilA);
+      });
+
+      [-2.65, 2.65].forEach((mx) => {
+        const muroAtrioF = new THREE.Mesh(new THREE.BoxGeometry(0.68, 7.6, 1.35), mat.muro);
+        muroAtrioF.position.set(mx, 3.8, zFrente - 0.15);
+        muroAtrioF.castShadow = true;
+        g.add(muroAtrioF);
+
+        const muroAtrioA = new THREE.Mesh(new THREE.BoxGeometry(0.68, 7.6, 1.35), mat.muro);
+        muroAtrioA.position.set(mx, 3.8, -zFrente + 0.15);
+        muroAtrioA.castShadow = true;
+        g.add(muroAtrioA);
+      });
+
+      [zFrente - 0.75, -zFrente + 0.75].forEach((zCristal, idx) => {
+        const dir = idx === 0 ? 1 : -1;
+
+        const granCristal = new THREE.Mesh(new THREE.BoxGeometry(4.75, 6.85, 0.16), mat.vidrioGym);
+        granCristal.position.set(0, 3.45, zCristal);
+        g.add(granCristal);
+
+        [-2.35, -1.18, 0, 1.18, 2.35].forEach((vx) => {
+          const montanteV = new THREE.Mesh(new THREE.BoxGeometry(0.09, 6.85, 0.22), mat.piedraNegra);
+          montanteV.position.set(vx, 3.45, zCristal + dir * 0.04);
+          g.add(montanteV);
+        });
+        [2.45, 4.65, 6.8].forEach((hy) => {
+          const travesanoH = new THREE.Mesh(new THREE.BoxGeometry(4.75, 0.1, 0.22), mat.piedraNegra);
+          travesanoH.position.set(0, hy, zCristal + dir * 0.04);
+          g.add(travesanoH);
+        });
+
+        const marcoAcceso = new THREE.Mesh(new THREE.BoxGeometry(2.36, 2.42, 0.26), mat.piedraNegra);
+        marcoAcceso.position.set(0, 1.25, zCristal + dir * 0.06);
+        g.add(marcoAcceso);
+
+        [-0.56, 0.56].forEach((px) => {
+          const hojaPuerta = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.28, 0.28), mat.vidrio);
+          hojaPuerta.position.set(px, 1.22, zCristal + dir * 0.07);
+          g.add(hojaPuerta);
+        });
+      });
+
+      [-w / 2, w / 2].forEach((sx, idx) => {
+        const dir = idx === 0 ? -1 : 1;
+
+        [-1.65, 1.65].forEach((az) => {
+          const aletaLat = new THREE.Mesh(new THREE.BoxGeometry(0.95, h - 0.15, 0.55), mat.pretil);
+          aletaLat.position.set(sx + dir * 0.45, (h - 0.15) / 2, az);
+          aletaLat.castShadow = true;
+          g.add(aletaLat);
+
+          const remateAleta = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.42, 0.55), mat.pretil);
+          remateAleta.position.set(sx + dir * 0.36, h - 0.12, az);
+          remateAleta.rotation.z = -dir * 0.38;
+          g.add(remateAleta);
+        });
+
+        const dintelAletas = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.52, 2.78), mat.pretil);
+        dintelAletas.position.set(sx + dir * 0.25, h - 0.32, 0);
+        g.add(dintelAletas);
+
+        const winLatSup = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.05, 2.75), mat.vidrio);
+        winLatSup.position.set(sx + dir * 0.08, 5.85, 0);
+        g.add(winLatSup);
+
+        const antepechoLat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.55, 2.76), mat.muro);
+        antepechoLat.position.set(sx + dir * 0.08, 4.05, 0);
+        g.add(antepechoLat);
+
+        const puertaLat = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.25, 2.55), mat.piedraNegra);
+        puertaLat.position.set(sx + dir * 0.06, 2.15, 0);
+        g.add(puertaLat);
+
+        const senalPuerta = new THREE.Mesh(
+          new THREE.BoxGeometry(0.26, 0.28, 0.36),
+          new THREE.MeshStandardMaterial({ color: 0xc92a2a, roughness: 0.4 })
+        );
+        senalPuerta.position.set(sx + dir * 0.08, 2.95, -0.75);
+        g.add(senalPuerta);
+      });
+
+      const xCostadoAv = -w / 2;
+
+      const zocaloBlancoAv = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, d + 0.14), mat.muro);
+      zocaloBlancoAv.position.set(xCostadoAv - 0.04, 0.425, 0);
+      g.add(zocaloBlancoAv);
+
+      const franjaAzulAv = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, d + 0.18), mat.azulInst);
+      franjaAzulAv.position.set(xCostadoAv - 0.05, 0.96, 0);
+      g.add(franjaAzulAv);
+
+      const banquetaCostadoAv = crearBanquetaAmarilla(xCostadoAv - 1.55, 0, 3.1, d + 1.8, 0.22);
+      g.add(banquetaCostadoAv);
+
+      const altoDescanso = 0.84;
+      const descansoCentralAv = new THREE.Mesh(new THREE.BoxGeometry(1.75, altoDescanso, 3.3), mat.muro);
+      descansoCentralAv.position.set(xCostadoAv - 0.88, altoDescanso / 2, 0);
+      descansoCentralAv.castShadow = true;
+      descansoCentralAv.receiveShadow = true;
+      g.add(descansoCentralAv);
+
+      [1.24, 1.64].forEach((by) => {
+        const tuboDesc = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 3.35), mat.aluminioBrillante);
+        tuboDesc.position.set(xCostadoAv - 1.72, by, 0);
+        g.add(tuboDesc);
+      });
+      [-1.62, 1.62].forEach((pz) => {
+        const posteDesc = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.84, 8), mat.aluminioBrillante);
+        posteDesc.position.set(xCostadoAv - 1.72, altoDescanso + 0.42, pz);
+        g.add(posteDesc);
+      });
+
+      [-1, 1].forEach((lado) => {
+        const largoRampa = 5.4;
+        const anchoRampa = 1.65;
+        const zInicioDesc = lado * 1.65;
+        const zFinPiso = lado * (1.65 + largoRampa);
+
+        const formaTriangulo = new THREE.Shape();
+        formaTriangulo.moveTo(zInicioDesc, 0);
+        formaTriangulo.lineTo(zInicioDesc, altoDescanso);
+        formaTriangulo.lineTo(zFinPiso, 0);
+        formaTriangulo.closePath();
+
+        const geomRampaTri = new THREE.ExtrudeGeometry(formaTriangulo, {
+          depth: anchoRampa,
+          bevelEnabled: false,
+        });
+        geomRampaTri.rotateY(Math.PI / 2);
+
+        const meshRampaTri = new THREE.Mesh(geomRampaTri, mat.muro);
+        meshRampaTri.position.set(xCostadoAv - 1.705, 0, 0);
+        meshRampaTri.castShadow = true;
+        meshRampaTri.receiveShadow = true;
+        g.add(meshRampaTri);
+
+        const dz = zFinPiso - zInicioDesc;
+        const dy = -altoDescanso;
+        const longitudInclinada = Math.hypot(dz, dy);
+        const zMedio = (zInicioDesc + zFinPiso) / 2;
+        const anguloPitch = Math.atan2(dy, Math.abs(dz)) * lado;
+
+        [0.42, 0.82].forEach((offsetY) => {
+          const tuboRampa = new THREE.Mesh(
+            new THREE.BoxGeometry(0.05, 0.05, longitudInclinada),
+            mat.aluminioBrillante
+          );
+          tuboRampa.position.set(xCostadoAv - 1.68, altoDescanso / 2 + offsetY, zMedio);
+          tuboRampa.rotation.x = anguloPitch;
+          g.add(tuboRampa);
+        });
+
+        for (let i = 0; i <= 3; i++) {
+          const t = i / 3;
+          const pz = zInicioDesc + t * dz;
+          const ySuperficie = altoDescanso * (1 - t);
+          const posteR = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.035, 0.84, 8),
+            mat.aluminioBrillante
+          );
+          posteR.position.set(xCostadoAv - 1.68, ySuperficie + 0.42, pz);
+          g.add(posteR);
+        }
+      });
+
+      const texE = crearPlacaLetra("E");
+      const matE = new THREE.MeshStandardMaterial({ map: texE, roughness: 0.38 });
+      const placaE = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.32, 0.24), matE);
+      placaE.position.set(w / 2 - 1.15, h - 0.88, zFrente + 0.24);
+      placaE.castShadow = true;
+      g.add(placaE);
+
+      const matSeto = new THREE.MeshStandardMaterial({ color: 0x3b6928, roughness: 0.92 });
+
+      const platAccesoE = crearBanquetaAmarilla(0.6, zFrente + 2.8, 7.6, 5.2, 0.56);
+      g.add(platAccesoE);
+
+      const escE1 = crearBanquetaAmarilla(0.6, zFrente + 5.7, 7.6, 0.75, 0.38);
+      g.add(escE1);
+      const escE2 = crearBanquetaAmarilla(0.6, zFrente + 6.45, 7.6, 0.75, 0.2);
+      g.add(escE2);
+
+      const gTotemE = new THREE.Group();
+      gTotemE.position.set(-2.9, 0, zFrente + 1.4);
+      const cuerpoTotemE = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.45, 0.82), mat.azulInst);
+      cuerpoTotemE.position.y = 1.22;
+      cuerpoTotemE.castShadow = true;
+      gTotemE.add(cuerpoTotemE);
+      const cantoGrisE = new THREE.Mesh(new THREE.BoxGeometry(0.48, 2.45, 0.16), mat.muro);
+      cantoGrisE.position.set(0, 1.22, 0.42);
+      gTotemE.add(cantoGrisE);
+      g.add(gTotemE);
+
+      g.add(crearBotesDoblesAzules(3.4, zFrente + 4.3));
+
+      [-8.8, 9.2].forEach((sx) => {
+        const setoE = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.72, 1.1), matSeto);
+        setoE.position.set(sx, 0.36, zFrente + 2.6);
+        setoE.castShadow = true;
+        g.add(setoE);
+      });
+
+      g.add(crearCipresDorado(5.4, zFrente + 2.2, 8.8));
+      g.add(crearCipresDorado(-12.2, zFrente + 2.2, 8.4));
+
+      const gSubestacion = new THREE.Group();
+      gSubestacion.position.set(-4.2, 0, -zFrente - 4.8);
+
+      const losaSub = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.16, 4.8), mat.pavimento);
+      losaSub.position.y = 0.08;
+      losaSub.receiveShadow = true;
+      gSubestacion.add(losaSub);
+
+      const muroMedidores = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.55, 2.6), mat.muro);
+      muroMedidores.position.set(1.2, 1.28, 0.2);
+      muroMedidores.castShadow = true;
+      gSubestacion.add(muroMedidores);
+
+      const rodapieMed = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.24, 2.66), mat.azulInst);
+      rodapieMed.position.set(1.2, 0.12, 0.2);
+      gSubestacion.add(rodapieMed);
+
+      const tejavánMed = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 2.75), mat.muro);
+      tejavánMed.position.set(1.0, 2.58, 0.2);
+      tejavánMed.rotation.z = -0.15;
+      tejavánMed.castShadow = true;
+      gSubestacion.add(tejavánMed);
+
+      const cajaMedidor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.58, 0.34), mat.metal);
+      cajaMedidor.position.set(1.85, 1.45, 2.15);
+      cajaMedidor.castShadow = true;
+      gSubestacion.add(cajaMedidor);
+
+      const transformador = new THREE.Mesh(
+        new THREE.BoxGeometry(1.75, 1.65, 1.65),
+        new THREE.MeshStandardMaterial({ color: 0x1e3824, roughness: 0.45, metalness: 0.35 })
+      );
+      transformador.position.set(2.95, 0.92, 0.85);
+      transformador.castShadow = true;
+      gSubestacion.add(transformador);
+
+      const mallaFrente = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 2.15), mat.mallaCiclon);
+      mallaFrente.position.set(0, 1.15, 2.35);
+      gSubestacion.add(mallaFrente);
+
+      const mallaAtras = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 2.15), mat.mallaCiclon);
+      mallaAtras.position.set(0, 1.15, -2.35);
+      gSubestacion.add(mallaAtras);
+
+      const mallaIzq = new THREE.Mesh(new THREE.PlaneGeometry(4.7, 2.15), mat.mallaCiclon);
+      mallaIzq.rotation.y = Math.PI / 2;
+      mallaIzq.position.set(-4.1, 1.15, 0);
+      gSubestacion.add(mallaIzq);
+
+      const mallaDer = new THREE.Mesh(new THREE.PlaneGeometry(4.7, 2.15), mat.mallaCiclon);
+      mallaDer.rotation.y = Math.PI / 2;
+      mallaDer.position.set(4.1, 1.15, 0);
+      gSubestacion.add(mallaDer);
+
+      [[-4.1, -2.35], [-1.4, -2.35], [1.4, -2.35], [4.1, -2.35],
+       [-4.1, 2.35],  [-1.4, 2.35],  [1.4, 2.35],  [4.1, 2.35]].forEach(([px, pz]) => {
+        const posteCerco = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 2.25, 8),
+          new THREE.MeshStandardMaterial({ color: 0x7c3e2b, roughness: 0.65 })
+        );
+        posteCerco.position.set(px, 1.12, pz);
+        gSubestacion.add(posteCerco);
+      });
+
+      g.add(gSubestacion);
+
+      [
+        [-11.5, -zFrente - 3.6],
+        [-8.2,  -zFrente - 5.4],
+        [-5.0,  -zFrente - 7.8],
+        [1.8,   -zFrente - 3.2],
+      ].forEach(([rx, rz]) => {
+        const baseReg = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.24, 1.25), mat.muro);
+        baseReg.position.set(rx, 0.12, rz);
+        baseReg.castShadow = true;
+        g.add(baseReg);
+
+        const filoRegAzul = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 1.3), mat.azulInst);
+        filoRegAzul.position.set(rx, 0.25, rz);
+        g.add(filoRegAzul);
+      });
+
+      return g;
+    }
+
+    // ============================================================================
+    // EDIFICIO B FIDEDIGNO
+    // ============================================================================
+    function crearEdificioBRealista() {
+      const g = new THREE.Group();
+      const w = 28.6;
+      const h = 8.7;
+      const d = 14.2;
+      const zFrente = d / 2;
+
+      const sombraBase = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 3.6, d + 3.6),
+        new THREE.MeshBasicMaterial({ map: tex.sombraAO, transparent: true, depthWrite: false })
+      );
+      sombraBase.rotation.x = -Math.PI / 2;
+      sombraBase.position.y = 0.03;
+      g.add(sombraBase);
+
+      const anchoAla = 11.45;
+      [-8.55, 8.55].forEach((ax) => {
+        const ala = new THREE.Mesh(new THREE.BoxGeometry(anchoAla, h, d), mat.muroLineas);
+        ala.position.set(ax, h / 2, 0);
+        ala.castShadow = true;
+        ala.receiveShadow = true;
+        g.add(ala);
+
+        const rodapieAla = new THREE.Mesh(new THREE.BoxGeometry(anchoAla + 0.14, 0.28, d + 0.16), mat.azulInst);
+        rodapieAla.position.set(ax, 0.14, 0);
+        g.add(rodapieAla);
+      });
+
+      const techoAtrio = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.85, d), mat.muroLineas);
+      techoAtrio.position.set(0, h - 0.92, 0);
+      techoAtrio.castShadow = true;
+      g.add(techoAtrio);
+
+      const pisoAtrio = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.18, d), mat.pavimento);
+      pisoAtrio.position.set(0, 0.09, 0);
+      pisoAtrio.receiveShadow = true;
+      g.add(pisoAtrio);
+
+      const azotea = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 0.15, d - 0.3), mat.azotea);
+      azotea.position.y = h - 0.08;
+      azotea.receiveShadow = true;
+      g.add(azotea);
+
+      const pretilSup = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 1.85, d + 0.35), mat.muro);
+      pretilSup.position.set(0, h - 0.92, 0);
+      pretilSup.castShadow = true;
+      g.add(pretilSup);
+
+      [-8.6, 8.6].forEach((fx) => {
+        const faldonFrente = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.98, 0.65), mat.muro);
+        faldonFrente.position.set(fx, 4.18, zFrente + 0.32);
+        faldonFrente.rotation.x = 0.24;
+        faldonFrente.castShadow = true;
+        g.add(faldonFrente);
+
+        const faldonAtras = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.98, 0.65), mat.muro);
+        faldonAtras.position.set(fx, 4.18, -zFrente - 0.32);
+        faldonAtras.rotation.x = -0.24;
+        faldonAtras.castShadow = true;
+        g.add(faldonAtras);
+      });
+
+      const xModulosB = [-12.6, -9.8, -7.0, -4.2, 4.2, 7.0, 9.8, 12.6];
+      xModulosB.forEach((mx) => {
+        const winSupF = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.05, 0.18), mat.vidrio);
+        winSupF.position.set(mx, 5.75, zFrente + 0.06);
+        g.add(winSupF);
+
+        const winSupA = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.05, 0.18), mat.vidrio);
+        winSupA.position.set(mx, 5.75, -zFrente - 0.06);
+        g.add(winSupA);
+
+        const winInfF = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.25, 0.18), mat.vidrio);
+        winInfF.position.set(mx, 2.15, zFrente + 0.06);
+        g.add(winInfF);
+
+        const winInfA = new THREE.Mesh(new THREE.BoxGeometry(2.42, 2.25, 0.18), mat.vidrio);
+        winInfA.position.set(mx, 2.15, -zFrente - 0.06);
+        g.add(winInfA);
+      });
+
+      [-11.2, -8.4, -5.6, 5.6, 8.4, 11.2].forEach((px) => {
+        const pilF = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.4, 0.42), mat.pretil);
+        pilF.position.set(px, 3.7, zFrente + 0.15);
+        pilF.castShadow = true;
+        g.add(pilF);
+
+        const pilA = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.4, 0.42), mat.pretil);
+        pilA.position.set(px, 3.7, -zFrente - 0.15);
+        pilA.castShadow = true;
+        g.add(pilA);
+      });
+
+      [-2.65, 2.65].forEach((mx) => {
+        const muroAtrioF = new THREE.Mesh(new THREE.BoxGeometry(0.68, 7.6, 1.35), mat.muro);
+        muroAtrioF.position.set(mx, 3.8, zFrente - 0.15);
+        muroAtrioF.castShadow = true;
+        g.add(muroAtrioF);
+
+        const muroAtrioA = new THREE.Mesh(new THREE.BoxGeometry(0.68, 7.6, 1.35), mat.muro);
+        muroAtrioA.position.set(mx, 3.8, -zFrente + 0.15);
+        muroAtrioA.castShadow = true;
+        g.add(muroAtrioA);
+      });
+
+      [zFrente - 0.75, -zFrente + 0.75].forEach((zCristal, idx) => {
+        const dir = idx === 0 ? 1 : -1;
+
+        const granCristal = new THREE.Mesh(new THREE.BoxGeometry(4.75, 6.85, 0.16), mat.vidrioGym);
+        granCristal.position.set(0, 3.45, zCristal);
+        g.add(granCristal);
+
+        [-2.35, -1.18, 0, 1.18, 2.35].forEach((vx) => {
+          const montanteV = new THREE.Mesh(new THREE.BoxGeometry(0.09, 6.85, 0.22), mat.piedraNegra);
+          montanteV.position.set(vx, 3.45, zCristal + dir * 0.04);
+          g.add(montanteV);
+        });
+        [2.45, 4.65, 6.8].forEach((hy) => {
+          const travesanoH = new THREE.Mesh(new THREE.BoxGeometry(4.75, 0.1, 0.22), mat.piedraNegra);
+          travesanoH.position.set(0, hy, zCristal + dir * 0.04);
+          g.add(travesanoH);
+        });
+
+        const marcoAcceso = new THREE.Mesh(new THREE.BoxGeometry(2.36, 2.42, 0.26), mat.piedraNegra);
+        marcoAcceso.position.set(0, 1.25, zCristal + dir * 0.06);
+        g.add(marcoAcceso);
+
+        [-0.56, 0.56].forEach((px) => {
+          const hojaPuerta = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.28, 0.28), mat.vidrio);
+          hojaPuerta.position.set(px, 1.22, zCristal + dir * 0.07);
+          g.add(hojaPuerta);
+        });
+      });
+
+      const texB = crearPlacaLetra("B");
+      const matB = new THREE.MeshStandardMaterial({ map: texB, roughness: 0.38 });
+      const placaB = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 0.24), matB);
+      placaB.position.set(w / 2 - 1.2, h - 0.9, zFrente + 0.22);
+      g.add(placaB);
+
+      [-w / 2, w / 2].forEach((sx, idx) => {
+        const dir = idx === 0 ? -1 : 1;
+
+        [-1.65, 1.65].forEach((az) => {
+          const aletaLat = new THREE.Mesh(new THREE.BoxGeometry(0.95, h + 0.22, 0.55), mat.pretil);
+          aletaLat.position.set(sx + dir * 0.45, (h + 0.22) / 2, az);
+          aletaLat.castShadow = true;
+          g.add(aletaLat);
+        });
+
+        const faldonLat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.95, 2.8), mat.muro);
+        faldonLat.position.set(sx + dir * 0.35, 4.18, 0);
+        faldonLat.rotation.z = -dir * 0.24;
+        g.add(faldonLat);
+
+        const winLatSup = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.0, 2.75), mat.vidrio);
+        winLatSup.position.set(sx + dir * 0.08, 5.75, 0);
+        g.add(winLatSup);
+
+        const puertaLat = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.75, 2.75), mat.piedraNegra);
+        puertaLat.position.set(sx + dir * 0.05, 1.38, 0);
+        g.add(puertaLat);
+      });
+
+      const matSeto = new THREE.MeshStandardMaterial({ color: 0x3b6928, roughness: 0.92 });
+
+      const gTechado = new THREE.Group();
+      gTechado.position.set(-w / 2 - 3.6, 0, 0);
+
+      const pisoTechado = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.14, 2.7), mat.pavimento);
+      pisoTechado.position.y = 0.07;
+      pisoTechado.receiveShadow = true;
+      gTechado.add(pisoTechado);
+
+      const cubiertaTechado = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.38, 1.38, 6.8, 20, 1, true, 0, Math.PI),
+        mat.policarbonatoOscuro
+      );
+      cubiertaTechado.rotation.z = Math.PI / 2;
+      cubiertaTechado.position.y = 2.85;
+      cubiertaTechado.castShadow = true;
+      gTechado.add(cubiertaTechado);
+
+      [-3.2, -1.05, 1.05, 3.2].forEach((px) => {
+        const arcoMetal = new THREE.Mesh(
+          new THREE.TorusGeometry(1.36, 0.04, 8, 20, Math.PI),
+          mat.aluminioBrillante
+        );
+        arcoMetal.rotation.y = Math.PI / 2;
+        arcoMetal.position.set(px, 2.85, 0);
+        gTechado.add(arcoMetal);
+
+        [-1.25, 1.25].forEach((pz) => {
+          const posteT = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.85, 8), mat.aluminioBrillante);
+          posteT.position.set(px, 1.42, pz);
+          posteT.castShadow = true;
+          gTechado.add(posteT);
+        });
+      });
+      g.add(gTechado);
+
+      const setoDomo1 = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.62, 0.95), matSeto);
+      setoDomo1.position.set(-w / 2 - 2.0, 0.31, 2.05);
+      setoDomo1.castShadow = true;
+      g.add(setoDomo1);
+
+      const setoDomo2 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.62, 0.95), matSeto);
+      setoDomo2.position.set(-w / 2 - 5.1, 0.31, 2.05);
+      setoDomo2.castShadow = true;
+      g.add(setoDomo2);
+
+      g.add(crearArbolFrondosoRealista(-w / 2 - 3.6, -4.4));
+
+      const regArbolB = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.18, 0.95), mat.muro);
+      regArbolB.position.set(-w / 2 - 4.4, 0.09, -3.2);
+      g.add(regArbolB);
+
+      const mureteDerecho = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.85, 5.2), mat.muro);
+      mureteDerecho.position.set(-w / 2 - 1.5, 0.42, -4.5);
+      mureteDerecho.castShadow = true;
+      g.add(mureteDerecho);
+
+      const cintaAzulDerecha = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.14, 5.22), mat.azulInst);
+      cintaAzulDerecha.position.set(-w / 2 - 1.5, 0.62, -4.5);
+      g.add(cintaAzulDerecha);
+
+      [1.05, 1.38].forEach((by) => {
+        const tuboDer = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 5.25), mat.aluminioBrillante);
+        tuboDer.position.set(-w / 2 - 1.5, by, -4.5);
+        g.add(tuboDer);
+      });
+
+      [-6.8, -4.5, -2.2].forEach((pz) => {
+        const posteDer = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.62, 8), mat.aluminioBrillante);
+        posteDer.position.set(-w / 2 - 1.5, 1.12, pz);
+        g.add(posteDer);
+      });
+
+      const descansoEsquinaAtras = crearBanquetaAmarilla(-w / 2 - 3.2, -zFrente - 1.3, 5.4, 5.2, 0.35);
+      g.add(descansoEsquinaAtras);
+
+      const zPasilloIzq = -zFrente - 1.15;
+
+      const rampaIzquierda = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.24, 2.2), mat.pavimento);
+      rampaIzquierda.position.set(-11.2, 0.24, zPasilloIzq);
+      rampaIzquierda.rotation.z = -0.095;
+      rampaIzquierda.receiveShadow = true;
+      rampaIzquierda.castShadow = true;
+      g.add(rampaIzquierda);
+
+      const zBarandalAtras = -zFrente - 2.35;
+      const largoBarandal = 12.2;
+      const centroBarandal = -8.3;
+
+      const mureteAtras = new THREE.Mesh(new THREE.BoxGeometry(largoBarandal, 0.55, 0.28), mat.muro);
+      mureteAtras.position.set(centroBarandal, 0.28, zBarandalAtras);
+      mureteAtras.castShadow = true;
+      g.add(mureteAtras);
+
+      [0.68, 0.98, 1.28].forEach((by) => {
+        const tuboAtras = new THREE.Mesh(new THREE.BoxGeometry(largoBarandal, 0.05, 0.05), mat.aluminioBrillante);
+        tuboAtras.position.set(centroBarandal, by, zBarandalAtras);
+        g.add(tuboAtras);
+      });
+
+      for (let px = -14.1; px <= -2.4; px += 2.34) {
+        const posteAtras = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.32, 8), mat.aluminioBrillante);
+        posteAtras.position.set(px, 0.66, zBarandalAtras);
+        g.add(posteAtras);
+      }
+
+      const barandalInicioRampa = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 2.25), mat.aluminioBrillante);
+      barandalInicioRampa.position.set(-14.3, 0.68, zPasilloIzq);
+      g.add(barandalInicioRampa);
+
+      const domoAccesoInferior = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.12, 1.12, 3.6, 16, 1, true, 0, Math.PI),
+        mat.policarbonatoOscuro
+      );
+      domoAccesoInferior.rotation.z = Math.PI / 2;
+      domoAccesoInferior.position.set(-7.6, 1.48, zPasilloIzq);
+      domoAccesoInferior.castShadow = true;
+      g.add(domoAccesoInferior);
+
+      const marcoRegAzul = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 1.25), mat.azulInst);
+      marcoRegAzul.position.set(-w / 2 - 3.2, 0.07, -zFrente - 4.8);
+      g.add(marcoRegAzul);
+
+      const tapaRegBlanca = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.17, 1.02), mat.muro);
+      tapaRegBlanca.position.set(-w / 2 - 3.2, 0.085, -zFrente - 4.8);
+      g.add(tapaRegBlanca);
+
+      const platB = crearBanquetaAmarilla(-4.2, zFrente + 1.45, 16.5, 2.5, 0.24);
+      g.add(platB);
+
+      [-12.4, -8.2, -4.0, 5.2, 9.6].forEach((bx) => {
+        [0.45, 0.85].forEach((by) => {
+          const tuboH = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.05, 0.05), mat.aluminioBrillante);
+          tuboH.position.set(bx, by + 0.24, zFrente + 2.6);
+          g.add(tuboH);
+        });
+        const posteB = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.92, 8), mat.aluminioBrillante);
+        posteB.position.set(bx - 1.8, 0.68, zFrente + 2.6);
+        g.add(posteB);
+      });
+
+      const plazoletaB = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.12, 12.5), mat.pavimento);
+      plazoletaB.position.set(4.5, 0.06, zFrente + 6.4);
+      plazoletaB.receiveShadow = true;
+      g.add(plazoletaB);
+
+      const gTotemB = new THREE.Group();
+      gTotemB.position.set(-2.6, 0, zFrente + 4.4);
+      const cuerpoTotemB = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.45, 0.82), mat.azulInst);
+      cuerpoTotemB.position.y = 1.22;
+      cuerpoTotemB.castShadow = true;
+      gTotemB.add(cuerpoTotemB);
+      const cantoGrisB = new THREE.Mesh(new THREE.BoxGeometry(0.48, 2.45, 0.16), mat.muro);
+      cantoGrisB.position.set(0, 1.22, 0.42);
+      gTotemB.add(cantoGrisB);
+      g.add(gTotemB);
+
+      g.add(crearKioscoMetalicoB(5.2, zFrente + 6.6));
+      g.add(crearBotesDoblesAzules(10.6, zFrente + 6.8));
+
+      g.add(crearPosteAlumbrado(3.2, zFrente + 2.5, 7.6));
+      g.add(crearPosteAlumbrado(-8.5, zFrente + 6.5, 7.6));
+
+      [-11.5, -6.5].forEach((sx) => {
+        const seto = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.52, 0.8), matSeto);
+        seto.position.set(sx, 0.26, zFrente + 3.6);
+        seto.castShadow = true;
+        g.add(seto);
+      });
+
+      const reg1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.24, 0.95), mat.muro);
+      reg1.position.set(-4.8, 0.12, zFrente + 4.8);
+      g.add(reg1);
+
+      const reg2 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.85), mat.muro);
+      reg2.position.set(-11.2, 0.11, zFrente + 7.2);
+      g.add(reg2);
+
+      return g;
+    }
+
+    // ============================================================================
+    // PANTALLA LED EXTERIOR FRENTE A BIBLIOTECA D
+    // ============================================================================
+    function crearPantallaLEDExterior(x, z, rotY = 0) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+
+      const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 4.2, 14), mat.muro);
+      poste.position.y = 2.1;
+      poste.castShadow = true;
+      g.add(poste);
+
+      const bandaAzul = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.24, 14), mat.azulInst);
+      bandaAzul.position.y = 3.15;
+      g.add(bandaAzul);
+
+      const marco = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.25, 0.26), mat.pretil);
+      marco.position.y = 4.95;
+      marco.castShadow = true;
+      g.add(marco);
+
+      const pantalla = new THREE.Mesh(
+        new THREE.BoxGeometry(3.18, 2.02, 0.29),
+        new THREE.MeshStandardMaterial({ color: 0x1a191c, roughness: 0.35, metalness: 0.2 })
+      );
+      pantalla.position.y = 4.95;
+      g.add(pantalla);
+
+      [-1.05, 1.05].forEach((rx) => {
+        const reflector = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.28), mat.metal);
+        reflector.position.set(rx, 3.68, 0.12);
+        reflector.rotation.x = -0.3;
+        g.add(reflector);
+      });
+
+      return g;
+    }
+
+    // ============================================================================
+    // BIBLIOTECA (EDIFICIO D)
+    // ============================================================================
+    function crearEdificioBibliotecaD() {
+      const g = new THREE.Group();
+      const w = 15.6;
+      const h = 5.55;
+      const d = 26.6;
+      const xFrente = w / 2;
+
+      const sombraBase = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 3.4, d + 3.4),
+        new THREE.MeshBasicMaterial({ map: tex.sombraAO, transparent: true, depthWrite: false })
+      );
+      sombraBase.rotation.x = -Math.PI / 2;
+      sombraBase.position.y = 0.03;
+      g.add(sombraBase);
+
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat.muro);
+      cuerpo.position.y = h / 2;
+      cuerpo.castShadow = true;
+      cuerpo.receiveShadow = true;
+      g.add(cuerpo);
+
+      const rodapie = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.3, d + 0.16), mat.azulInst);
+      rodapie.position.y = 0.15;
+      g.add(rodapie);
+
+      const pretil = new THREE.Mesh(new THREE.BoxGeometry(w + 0.65, 1.48, d + 0.65), mat.muro);
+      pretil.position.y = h - 0.74;
+      pretil.castShadow = true;
+      pretil.receiveShadow = true;
+      g.add(pretil);
+
+      const techo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.15, d + 0.1), mat.azotea);
+      techo.position.y = h + 0.04;
+      techo.receiveShadow = true;
+      g.add(techo);
+
+      const casetaAzotea = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.25, 4.8), mat.muro);
+      casetaAzotea.position.set(-0.8, h + 0.66, 2.2);
+      casetaAzotea.castShadow = true;
+      g.add(casetaAzotea);
+
+      [
+        [w / 2 + 0.16, d / 2 + 0.16],
+        [w / 2 + 0.16, -d / 2 - 0.16],
+        [-w / 2 - 0.16, d / 2 + 0.16],
+        [-w / 2 - 0.16, -d / 2 - 0.16],
+      ].forEach(([mx, mz]) => {
+        const mensula = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.9, 0.65), mat.muro);
+        mensula.position.set(mx, h - 1.55, mz);
+        mensula.castShadow = true;
+        g.add(mensula);
+      });
+
+      [10.8, 7.2, 3.6, 0.0].forEach((mz) => {
+        const zocalo = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.85, 3.25), mat.muro);
+        zocalo.position.set(xFrente + 0.08, 0.42, mz);
+        g.add(zocalo);
+
+        const chaflan = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.58, 3.25), mat.muro);
+        chaflan.position.set(xFrente + 0.04, 1.05, mz);
+        chaflan.rotation.z = 0.35;
+        g.add(chaflan);
+
+        const ventana = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.35, 3.22), mat.vidrio);
+        ventana.position.set(xFrente + 0.04, 2.48, mz);
+        g.add(ventana);
+      });
+
+      const accesoBiblio = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.75, 6.85), mat.vidrioGym);
+      accesoBiblio.position.set(xFrente + 0.06, 2.15, -5.4);
+      g.add(accesoBiblio);
+
+      [-8.75, -7.08, -5.4, -3.72, -2.05].forEach((mz) => {
+        const montante = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.75, 0.1), mat.piedraNegra);
+        montante.position.set(xFrente + 0.09, 2.15, mz);
+        g.add(montante);
+      });
+      const travesanoEntrada = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 6.85), mat.piedraNegra);
+      travesanoEntrada.position.set(xFrente + 0.09, 2.75, -5.4);
+      g.add(travesanoEntrada);
+
+      [-6.85, -3.95].forEach((pz) => {
+        const marcoPuerta = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.35, 1.88), mat.aluminioBrillante);
+        marcoPuerta.position.set(xFrente + 0.11, 1.55, pz);
+        g.add(marcoPuerta);
+
+        [-0.44, 0.44].forEach((hojaZ) => {
+          const hoja = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.22, 0.84), mat.vidrio);
+          hoja.position.set(xFrente + 0.12, 1.54, pz + hojaZ);
+          g.add(hoja);
+        });
+      });
+
+      const muroNorteD = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.55, 3.22), mat.muro);
+      muroNorteD.position.set(xFrente + 0.08, 1.28, -10.8);
+      muroNorteD.castShadow = true;
+      g.add(muroNorteD);
+
+      const winAltaNorteD = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.95, 3.22), mat.vidrio);
+      winAltaNorteD.position.set(xFrente + 0.04, 3.12, -10.8);
+      g.add(winAltaNorteD);
+
+      const enredaderaD = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 1.05, 3.4),
+        new THREE.MeshStandardMaterial({ color: 0x355e24, roughness: 0.92 })
+      );
+      enredaderaD.position.set(xFrente + 0.55, 0.52, -10.4);
+      enredaderaD.castShadow = true;
+      g.add(enredaderaD);
+
+      [12.5, 9.0, 5.4, 1.8, -1.8, -9.0, -12.5].forEach((pz) => {
+        const pilar = new THREE.Mesh(new THREE.BoxGeometry(0.62, 4.15, 0.52), mat.muro);
+        pilar.position.set(xFrente + 0.16, 2.08, pz);
+        pilar.castShadow = true;
+        pilar.receiveShadow = true;
+        g.add(pilar);
+
+        const bandaAzulPilar = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 0.56), mat.azulInst);
+        bandaAzulPilar.position.set(xFrente + 0.16, 0.72, pz);
+        g.add(bandaAzulPilar);
+      });
+
+      const letreroBiblio = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 1.18, 6.95),
+        new THREE.MeshStandardMaterial({ map: crearTexturaLetreroBibliotecaD(), roughness: 0.32 })
+      );
+      letreroBiblio.position.set(xFrente + 0.38, h - 0.76, -5.4);
+      letreroBiblio.castShadow = true;
+      g.add(letreroBiblio);
+
+      [8.8, -1.2, -9.4].forEach((az) => {
+        [-0.14, 0.14].forEach((offset) => {
+          const aleta = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.92, 0.13), mat.azulInst);
+          aleta.position.set(xFrente + 0.48, h - 0.78, az + offset);
+          aleta.castShadow = true;
+          g.add(aleta);
+        });
+      });
+
+      const lonaEAC = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 1.05, 3.1),
+        new THREE.MeshStandardMaterial({ map: crearTexturaLonaWelcomeEAC(), roughness: 0.55 })
+      );
+      lonaEAC.position.set(xFrente + 0.36, h - 0.76, 4.2);
+      g.add(lonaEAC);
+
+      const placaD = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 1.32, 1.32),
+        new THREE.MeshStandardMaterial({ map: crearPlacaLetraDRealista(), roughness: 0.35 })
+      );
+      placaD.position.set(xFrente + 0.42, h - 0.78, -11.4);
+      placaD.castShadow = true;
+      g.add(placaD);
+
+      const platAlta = crearBanquetaAmarilla(xFrente + 1.55, -5.4, 3.1, 7.2, 0.38);
+      g.add(platAlta);
+
+      const platMedia = crearBanquetaAmarilla(xFrente + 2.15, -5.1, 4.3, 8.2, 0.2);
+      g.add(platMedia);
+
+      const rampaD = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.22, 3.2), mat.pavimento);
+      rampaD.position.set(xFrente + 2.15, 0.18, -9.8);
+      rampaD.rotation.x = 0.11;
+      rampaD.receiveShadow = true;
+      g.add(rampaD);
+
+      const bordeRampa = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.22, 3.25), mat.amarillo);
+      bordeRampa.position.set(xFrente + 2.15, 0.16, -9.8);
+      bordeRampa.rotation.x = 0.11;
+      g.add(bordeRampa);
+
+      const totemAzulD = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.95, 0.78), mat.azulInst);
+      totemAzulD.position.set(xFrente + 1.75, 1.35, -8.3);
+      totemAzulD.castShadow = true;
+      g.add(totemAzulD);
+
+      const registroD = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 1.65), mat.muro);
+      registroD.position.set(xFrente + 4.85, 0.14, -2.2);
+      registroD.castShadow = true;
+      g.add(registroD);
+
+      g.add(crearCipresDorado(xFrente + 1.85, -0.7, 5.2));
+
+      const matArbusto = new THREE.MeshStandardMaterial({ color: 0x3b6928, roughness: 0.92 });
+      [2.6, 6.2, 9.6].forEach((az) => {
+        const arb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 1), matArbusto);
+        arb.scale.set(1.0, 0.75, 1.45);
+        arb.position.set(xFrente + 1.45, 0.35, az);
+        arb.castShadow = true;
+        g.add(arb);
+      });
+
+      const winOeste = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.3, d - 4.4), mat.vidrio);
+      winOeste.position.set(-w / 2 - 0.04, 2.45, 0);
+      g.add(winOeste);
+
+      for (let pz = -10.5; pz <= 10.5; pz += 5.25) {
+        const pilO = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.15, 0.65), mat.muro);
+        pilO.position.set(-w / 2 - 0.18, 2.08, pz);
+        pilO.castShadow = true;
+        g.add(pilO);
+      }
+
+      return g;
+    }
+
+    function crearTexturaLetreroBibliotecaD() {
+      const c = document.createElement("canvas");
+      c.width = 1024;
+      c.height = 200;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#eceff2";
+      ctx.fillRect(0, 0, 1024, 200);
+      ctx.strokeStyle = "#adb5bd";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 1018, 194);
+
+      ctx.fillStyle = "#164194";
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 5; col++) {
+          ctx.beginPath();
+          ctx.arc(36 + col * 24, 34 + row * 32, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(892 + col * 24, 34 + row * 32, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = "#164194";
+      ctx.font = "900 54px Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("BIBLIOTECA", 512, 82);
+
+      ctx.font = "bold 40px Segoe UI, Arial, sans-serif";
+      ctx.fillText("“Ing. Carlos Peralta Quintero”", 512, 148);
+
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function crearTexturaLonaWelcomeEAC() {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 190;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#f8f9fa";
+      ctx.fillRect(0, 0, 512, 190);
+      ctx.strokeStyle = "#ced4da";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 506, 184);
+
+      ctx.fillStyle = "#164194";
+      ctx.font = "bold 28px Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("WELCOME", 130, 52);
+
+      ctx.fillStyle = "#c92a2a";
+      ctx.font = "900 44px Segoe UI, Arial, sans-serif";
+      ctx.fillText("EAC", 130, 96);
+
+      ctx.fillStyle = "#164194";
+      ctx.font = "bold 24px Segoe UI, Arial, sans-serif";
+      ctx.fillText("BIENVENIDOS", 375, 162);
+
+      ctx.beginPath();
+      ctx.arc(375, 82, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function crearPlacaLetraDRealista() {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#f1f3f5";
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = "#adb5bd";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 248, 248);
+
+      ctx.fillStyle = "rgba(15, 35, 80, 0.25)";
+      ctx.font = "900 175px Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("D", 134, 142);
+
+      ctx.fillStyle = "#164194";
+      ctx.fillText("D", 128, 136);
+
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    // ============================================================================
+    // CONSTRUCTOR FOTORREALISTA DEL GYM (ENTRADA PRINCIPAL EN FACHADA NORTE -Z)
+    // ============================================================================
+    function crearGymRealista() {
+      const g = new THREE.Group();
+      const w = 12.2;
+      const h = 5.35;
+      const d = 16.8;
+
+      const sombraBase = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 3.4, d + 3.4),
+        new THREE.MeshBasicMaterial({ map: tex.sombraAO, transparent: true, depthWrite: false })
+      );
+      sombraBase.rotation.x = -Math.PI / 2;
+      sombraBase.position.y = 0.03;
+      g.add(sombraBase);
+
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, h - 0.9, d - 0.3), mat.muro);
+      cuerpo.position.y = (h - 0.9) / 2;
+      cuerpo.castShadow = true;
+      cuerpo.receiveShadow = true;
+      g.add(cuerpo);
+
+      const rodapieAzul = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.28, d + 0.16), mat.azulInst);
+      rodapieAzul.position.y = 0.14;
+      g.add(rodapieAzul);
+
+      const filoAmarilloBase = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, 0.11, d + 0.24), mat.amarillo);
+      filoAmarilloBase.position.y = 0.32;
+      g.add(filoAmarilloBase);
+
+      const pretilSup = new THREE.Mesh(new THREE.BoxGeometry(w + 0.72, 1.32, d + 0.72), mat.pretil);
+      pretilSup.position.y = h - 0.66;
+      pretilSup.castShadow = true;
+      pretilSup.receiveShadow = true;
+      g.add(pretilSup);
+
+      [
+        [w / 2 + 0.18, d / 2 + 0.18],
+        [w / 2 + 0.18, -d / 2 - 0.18],
+        [-w / 2 - 0.18, d / 2 + 0.18],
+        [-w / 2 - 0.18, -d / 2 - 0.18],
+      ].forEach(([mx, mz]) => {
+        const mensula = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.85, 0.68), mat.pretil);
+        mensula.position.set(mx, h - 1.38, mz);
+        mensula.castShadow = true;
+        g.add(mensula);
+      });
+
+      const azotea = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, 0.16, d + 0.35), mat.azotea);
+      azotea.position.y = h + 0.04;
+      azotea.receiveShadow = true;
+      g.add(azotea);
+
+      const casetaAzotea = new THREE.Mesh(
+        new THREE.BoxGeometry(3.8, 1.35, 4.4),
+        new THREE.MeshStandardMaterial({ color: 0xb5a8b2, roughness: 0.82 })
+      );
+      casetaAzotea.position.set(0.4, h + 0.72, 1.6);
+      casetaAzotea.castShadow = true;
+      g.add(casetaAzotea);
+
+      [-0.25, 0.25].forEach((lx) => {
+        const larguero = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.2, 0.05), mat.metal);
+        larguero.position.set(w / 2 + 0.12, h - 0.1, 2.4 + lx);
+        g.add(larguero);
+      });
+      for (let ly = h - 1.0; ly <= h + 0.9; ly += 0.35) {
+        const peldanoEsc = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.5), mat.metal);
+        peldanoEsc.position.set(w / 2 + 0.12, ly, 2.4);
+        g.add(peldanoEsc);
+      }
+
+      const tanqueSolar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 1.65, 14),
+        mat.aluminioBrillante
+      );
+      tanqueSolar.rotation.x = Math.PI / 2;
+      tanqueSolar.position.set(-w / 2 + 0.55, h + 0.42, 4.8);
+      tanqueSolar.castShadow = true;
+      g.add(tanqueSolar);
+
+      const zNorte = -d / 2;
+
+      [-4.95, 4.95].forEach((mx) => {
+        const muroLat = new THREE.Mesh(new THREE.BoxGeometry(2.1, 4.15, 0.65), mat.pretil);
+        muroLat.position.set(mx, 2.08, zNorte + 0.05);
+        muroLat.castShadow = true;
+        muroLat.receiveShadow = true;
+        g.add(muroLat);
+      });
+
+      const ventanalAcceso = new THREE.Mesh(new THREE.BoxGeometry(7.8, 3.65, 0.16), mat.vidrioGym);
+      ventanalAcceso.position.set(0, 2.2, zNorte + 0.14);
+      g.add(ventanalAcceso);
+
+      const marcoPuerta = new THREE.Mesh(new THREE.BoxGeometry(1.95, 2.38, 0.22), mat.aluminioBrillante);
+      marcoPuerta.position.set(0, 1.56, zNorte + 0.1);
+      g.add(marcoPuerta);
+
+      const hojaVidrio = new THREE.Mesh(new THREE.BoxGeometry(1.78, 2.24, 0.24), mat.vidrioGym);
+      hojaVidrio.position.set(0, 1.56, zNorte + 0.09);
+      g.add(hojaVidrio);
+
+      const letreroMuro = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.05), mat.muro);
+      letreroMuro.position.set(4.55, 2.65, zNorte - 0.28);
+      g.add(letreroMuro);
+
+      const gDomo = new THREE.Group();
+      gDomo.position.set(0, 0, zNorte - 1.65);
+
+      [[-1.85, 1.15], [1.85, 1.15], [-1.85, -1.15], [1.85, -1.15]].forEach(([dx, dz]) => {
+        const tuboSoporte = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.06, 2.82, 10),
+          mat.aluminioBrillante
+        );
+        tuboSoporte.position.set(dx, 1.41, dz);
+        tuboSoporte.castShadow = true;
+        gDomo.add(tuboSoporte);
+      });
+
+      [-1.85, 1.85].forEach((dx) => {
+        const tirante = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.45, 8), mat.aluminioBrillante);
+        tirante.position.set(dx, 2.25, -0.45);
+        tirante.rotation.x = Math.PI / 4;
+        gDomo.add(tirante);
+      });
+
+      const letreroFrontalDomo = new THREE.Mesh(new THREE.BoxGeometry(3.62, 0.34, 0.1), mat.pretil);
+      letreroFrontalDomo.position.set(0, 2.28, -1.15);
+      letreroFrontalDomo.castShadow = true;
+      gDomo.add(letreroFrontalDomo);
+
+      const radioArco = 3.65;
+      const anguloArco = 1.12;
+      const geomArco = new THREE.CylinderGeometry(
+        radioArco,
+        radioArco,
+        3.55,
+        28,
+        1,
+        true,
+        Math.PI - anguloArco / 2,
+        anguloArco
+      );
+      geomArco.rotateX(Math.PI / 2);
+      const cubiertaDomo = new THREE.Mesh(geomArco, mat.policarbonato);
+      cubiertaDomo.position.set(0, -0.35, -0.05);
+      cubiertaDomo.castShadow = true;
+      gDomo.add(cubiertaDomo);
+
+      [-1.72, 0, 1.72].forEach((cz) => {
+        const costilla = new THREE.Mesh(
+          new THREE.TorusGeometry(radioArco, 0.045, 8, 28, anguloArco),
+          mat.aluminioBrillante
+        );
+        costilla.rotation.z = Math.PI / 2 - anguloArco / 2;
+        costilla.position.set(0, -0.35, cz - 0.05);
+        gDomo.add(costilla);
+      });
+
+      g.add(gDomo);
+
+      const escalon1 = crearBanquetaAmarilla(0.6, zNorte - 1.35, 6.2, 2.5, 0.42);
+      g.add(escalon1);
+
+      const escalon2 = crearBanquetaAmarilla(0.8, zNorte - 2.45, 7.2, 2.4, 0.28);
+      g.add(escalon2);
+
+      const escalon3 = crearBanquetaAmarilla(1.1, zNorte - 3.65, 8.2, 2.4, 0.14);
+      g.add(escalon3);
+
+      const totemInox = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.42, 0.44), mat.aluminioBrillante);
+      totemInox.position.set(-0.75, 0.85, zNorte - 3.15);
+      totemInox.castShadow = true;
+      g.add(totemInox);
+
+      const bocaTotem = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.04), mat.piedraNegra);
+      bocaTotem.position.set(-0.75, 1.24, zNorte - 3.38);
+      g.add(bocaTotem);
+
+      const registroNorte = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.34, 1.45), mat.pretil);
+      registroNorte.position.set(-2.55, 0.17, zNorte - 3.25);
+      registroNorte.castShadow = true;
+      g.add(registroNorte);
+
+      const tapaRegistro = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 1.15), mat.muro);
+      tapaRegistro.position.set(-2.85, 0.36, zNorte - 3.25);
+      g.add(tapaRegistro);
+
+      [-3.65, 0, 3.65].forEach((vx) => {
+        const panelSur = new THREE.Mesh(new THREE.BoxGeometry(3.15, 3.65, 0.16), mat.vidrioGym);
+        panelSur.position.set(vx, 2.2, d / 2 - 0.12);
+        g.add(panelSur);
+      });
+
+      [-5.55, -1.85, 1.85, 5.55].forEach((px) => {
+        const pilarSur = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.15, 0.65), mat.pretil);
+        pilarSur.position.set(px, 2.08, d / 2 - 0.05);
+        pilarSur.castShadow = true;
+        g.add(pilarSur);
+      });
+
+      [4.8, 1.1, -2.6].forEach((vz) => {
+        const winEste = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.65, 3.2), mat.vidrioGym);
+        winEste.position.set(w / 2 - 0.12, 2.2, vz);
+        g.add(winEste);
+      });
+
+      [6.6, 2.95, -0.75, -4.45, -7.8].forEach((pz) => {
+        const pilarEste = new THREE.Mesh(new THREE.BoxGeometry(0.65, 4.15, 0.65), mat.pretil);
+        pilarEste.position.set(w / 2 - 0.05, 2.08, pz);
+        pilarEste.castShadow = true;
+        g.add(pilarEste);
+      });
+
+      const puertaServicio = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.35, 1.1), mat.piedraNegra);
+      puertaServicio.position.set(w / 2 - 0.1, 1.55, -5.4);
+      g.add(puertaServicio);
+
+      [-6.6, -7.3].forEach((wz) => {
+        const winAlta = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.65, 0.55), mat.vidrioGym);
+        winAlta.position.set(w / 2 - 0.1, 2.75, wz);
+        g.add(winAlta);
+      });
+
+      const casetaAnexaEste = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.25, 3.1), mat.muro);
+      casetaAnexaEste.position.set(w / 2 + 1.05, 1.62, -6.5);
+      casetaAnexaEste.castShadow = true;
+      casetaAnexaEste.receiveShadow = true;
+      g.add(casetaAnexaEste);
+
+      const winCasetaAnexa = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.52, 0.14), mat.piedraNegra);
+      winCasetaAnexa.position.set(w / 2 + 1.05, 2.35, -4.92);
+      g.add(winCasetaAnexa);
+
+      [2.5, -5.8].forEach((lz) => {
+        g.add(crearPosteSolarGuinda(w / 2 + 2.35, lz, 7.6));
+      });
+
+      [4.8, 0, -4.8].forEach((vz, idx) => {
+        const winOeste = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.65, 4.1), mat.vidrioGym);
+        winOeste.position.set(-w / 2 + 0.12, 2.2, vz);
+        g.add(winOeste);
+
+        if (idx === 0) {
+          const puertaOeste = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.3, 1.25), mat.aluminioBrillante);
+          puertaOeste.position.set(-w / 2 + 0.08, 1.55, vz + 0.9);
+          g.add(puertaOeste);
+        }
+      });
+
+      [7.3, 2.4, -2.4, -7.3].forEach((pz) => {
+        const pilarOeste = new THREE.Mesh(new THREE.BoxGeometry(0.65, 4.15, 0.68), mat.pretil);
+        pilarOeste.position.set(-w / 2 + 0.05, 2.08, pz);
+        pilarOeste.castShadow = true;
+        g.add(pilarOeste);
+      });
+
+      [-0.18, 0.18].forEach((ez) => {
+        const aletaAzul = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.95, 0.24), mat.azulInst);
+        aletaAzul.position.set(-w / 2 - 0.36, h - 0.65, ez);
+        aletaAzul.castShadow = true;
+        g.add(aletaAzul);
+      });
+
+      const mureteCisterna = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.35, 5.4), mat.muro);
+      mureteCisterna.position.set(-w / 2 - 2.6, 0.68, 0.6);
+      mureteCisterna.castShadow = true;
+      mureteCisterna.receiveShadow = true;
+      g.add(mureteCisterna);
+
+      const remateAzulCisterna = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.1, 5.46), mat.azulInst);
+      remateAzulCisterna.position.set(-w / 2 - 2.6, 1.36, 0.6);
+      g.add(remateAzulCisterna);
+
+      const posteDelgado = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.055, 3.8, 8),
+        mat.aluminioBrillante
+      );
+      posteDelgado.position.set(-w / 2 - 4.6, 1.9, 1.2);
+      posteDelgado.castShadow = true;
+      g.add(posteDelgado);
+
+      g.add(crearArbolFrondosoRealista(-w / 2 - 2.8, 5.6));
+
+      return g;
+    }
+
+    function crearPosteSolarGuinda(x, z, altura) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.11, altura, 10), mat.posteGuinda);
+      mastil.position.y = altura / 2;
+      mastil.castShadow = true;
+      g.add(mastil);
+
+      const brazo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.07, 0.12), mat.metal);
+      brazo.position.set(0.55, altura - 1.15, 0);
+      g.add(brazo);
+
+      const luminaria = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.26), mat.aluminioBrillante);
+      luminaria.position.set(1.05, altura - 1.18, 0);
+      g.add(luminaria);
+
+      const panelSolar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.05, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0x162b4c, roughness: 0.25, metalness: 0.6 })
+      );
+      panelSolar.position.set(0.35, altura - 0.85, 0);
+      panelSolar.rotation.z = -0.35;
+      g.add(panelSolar);
+
+      return g;
+    }
+
+    // ============================================================================
+    // CONSTRUCTOR FIDEDIGNO DEL EDIFICIO C
+    // ============================================================================
+    function crearEdificioCRealista() {
+      const g = new THREE.Group();
+      const w = 23.4;
+      const h = 8.8;
+      const d = 14.5;
+      const zFrente = d / 2;
+
+      const sombraBase = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 3.6, d + 3.6),
+        new THREE.MeshBasicMaterial({ map: tex.sombraAO, transparent: true, depthWrite: false })
+      );
+      sombraBase.rotation.x = -Math.PI / 2;
+      sombraBase.position.y = 0.03;
+      g.add(sombraBase);
+
+      const plantaAlta = new THREE.Mesh(new THREE.BoxGeometry(w, h - 3.65, d), mat.muroLineas);
+      plantaAlta.position.set(0, 3.65 + (h - 3.65) / 2, 0);
+      plantaAlta.castShadow = true;
+      plantaAlta.receiveShadow = true;
+      g.add(plantaAlta);
+
+      const anchoAlaPB = 8.1;
+      [-7.65, 7.65].forEach((ax) => {
+        const alaPB = new THREE.Mesh(new THREE.BoxGeometry(anchoAlaPB, 3.65, d), mat.muroLineas);
+        alaPB.position.set(ax, 3.65 / 2, 0);
+        alaPB.castShadow = true;
+        alaPB.receiveShadow = true;
+        g.add(alaPB);
+
+        const rodapieAla = new THREE.Mesh(new THREE.BoxGeometry(anchoAlaPB + 0.12, 0.32, d + 0.14), mat.azulInst);
+        rodapieAla.position.set(ax, 0.16, 0);
+        g.add(rodapieAla);
+      });
+
+      const pisoVestibulo = new THREE.Mesh(new THREE.BoxGeometry(7.3, 0.16, d), mat.pavimento);
+      pisoVestibulo.position.set(0, 0.08, 0);
+      pisoVestibulo.receiveShadow = true;
+      g.add(pisoVestibulo);
+
+      const techo = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.15, d - 0.4), mat.azotea);
+      techo.position.y = h - 0.08;
+      techo.receiveShadow = true;
+      g.add(techo);
+
+      [-w / 2 - 0.2, w / 2 + 0.2].forEach((mx) => {
+        const muroLateral = new THREE.Mesh(new THREE.BoxGeometry(1.15, h, d + 0.85), mat.muro);
+        muroLateral.position.set(mx, h / 2, 0.35);
+        muroLateral.castShadow = true;
+        muroLateral.receiveShadow = true;
+        g.add(muroLateral);
+
+        const baseAzulLat = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.32, d + 0.92), mat.azulInst);
+        baseAzulLat.position.set(mx, 0.16, 0.35);
+        g.add(baseAzulLat);
+      });
+
+      const pretilSup = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 2.05, 0.55), mat.muro);
+      pretilSup.position.set(0, h - 1.02, zFrente + 0.28);
+      pretilSup.castShadow = true;
+      g.add(pretilSup);
+
+      const faldonMedio = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 1.05, 0.68), mat.muro);
+      faldonMedio.position.set(0, 4.18, zFrente + 0.34);
+      faldonMedio.rotation.x = 0.24;
+      faldonMedio.castShadow = true;
+      g.add(faldonMedio);
+
+      const xCols = [-10.8, -7.2, -3.6, 0.0, 3.6, 7.2, 10.8];
+      for (let i = 0; i < 6; i++) {
+        const xCentro = (xCols[i] + xCols[i + 1]) / 2;
+        const winSup = new THREE.Mesh(new THREE.BoxGeometry(3.12, 2.05, 0.18), mat.vidrio);
+        winSup.position.set(xCentro, 5.75, zFrente + 0.06);
+        g.add(winSup);
+      }
+
+      [-7.2, -3.6, 0.0, 3.6, 7.2].forEach((px) => {
+        const pilSup = new THREE.Mesh(new THREE.BoxGeometry(0.52, 2.25, 0.42), mat.pretil);
+        pilSup.position.set(px, 5.75, zFrente + 0.16);
+        pilSup.castShadow = true;
+        g.add(pilSup);
+      });
+
+      [-8.2, -1.6, 5.2].forEach((ax) => {
+        [-0.14, 0.14].forEach((offset) => {
+          const aletaAzul = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.98, 0.38), mat.azulInst);
+          aletaAzul.position.set(ax + offset, h - 0.88, zFrente + 0.56);
+          aletaAzul.castShadow = true;
+          g.add(aletaAzul);
+        });
+      });
+
+      const cajaSensor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.16), mat.muro);
+      cajaSensor.position.set(7.55, h - 0.65, zFrente + 0.58);
+      g.add(cajaSensor);
+
+      const placaC = new THREE.Mesh(
+        new THREE.BoxGeometry(1.55, 1.55, 0.24),
+        new THREE.MeshStandardMaterial({ map: crearPlacaLetraCRealista(), roughness: 0.35 })
+      );
+      placaC.position.set(9.15, h - 0.92, zFrente + 0.58);
+      placaC.castShadow = true;
+      g.add(placaC);
+
+      [-9.0, -5.4].forEach((mx) => {
+        const antepecho = new THREE.Mesh(new THREE.BoxGeometry(3.15, 1.05, 0.22), mat.muro);
+        antepecho.position.set(mx, 0.52, zFrente + 0.08);
+        g.add(antepecho);
+
+        const winPB = new THREE.Mesh(new THREE.BoxGeometry(3.15, 2.45, 0.18), mat.vidrio);
+        winPB.position.set(mx, 2.28, zFrente + 0.06);
+        g.add(winPB);
+      });
+
+      [-9.8, -8.3, -4.6].forEach((acX) => {
+        const condensador = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.62, 0.36), mat.muro);
+        condensador.position.set(acX, 0.34, zFrente + 0.35);
+        condensador.castShadow = true;
+        g.add(condensador);
+
+        const ventiladorAC = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.21, 0.21, 0.04, 14),
+          mat.piedraNegra
+        );
+        ventiladorAC.rotation.x = Math.PI / 2;
+        ventiladorAC.position.set(acX - 0.12, 0.34, zFrente + 0.54);
+        g.add(ventiladorAC);
+      });
+
+      const rejaIzq = new THREE.Mesh(new THREE.BoxGeometry(3.12, 3.45, 0.16), mat.rejaNegra);
+      rejaIzq.position.set(-1.8, 1.72, zFrente - 0.1);
+      g.add(rejaIzq);
+
+      const puertaRejaAbierta = new THREE.Mesh(new THREE.BoxGeometry(1.15, 3.35, 0.14), mat.rejaNegra);
+      puertaRejaAbierta.position.set(0.65, 1.7, zFrente + 0.25);
+      puertaRejaAbierta.rotation.y = 0.45;
+      g.add(puertaRejaAbierta);
+
+      const zPuertasC = zFrente - 1.65;
+      const cancelVestibulo = new THREE.Mesh(new THREE.BoxGeometry(6.85, 3.45, 0.18), mat.vidrioGym);
+      cancelVestibulo.position.set(0, 1.72, zPuertasC);
+      g.add(cancelVestibulo);
+
+      const marcoPuertasC = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.35, 0.24), mat.aluminioBrillante);
+      marcoPuertasC.position.set(1.75, 1.18, zPuertasC + 0.05);
+      g.add(marcoPuertasC);
+
+      [1.2, 2.3].forEach((px) => {
+        const hojaC = new THREE.Mesh(new THREE.BoxGeometry(1.02, 2.22, 0.26), mat.vidrio);
+        hojaC.position.set(px, 1.16, zPuertasC + 0.06);
+        g.add(hojaC);
+      });
+
+      [5.4, 9.0].forEach((mx) => {
+        const muroDer = new THREE.Mesh(new THREE.BoxGeometry(3.15, 2.55, 0.22), mat.muro);
+        muroDer.position.set(mx, 1.28, zFrente + 0.08);
+        muroDer.castShadow = true;
+        muroDer.receiveShadow = true;
+        g.add(muroDer);
+
+        const winAltaDer = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.85, 0.18), mat.vidrio);
+        winAltaDer.position.set(mx, 3.0, zFrente + 0.06);
+        g.add(winAltaDer);
+      });
+
+      [-7.2, -3.6, 0.0, 3.6, 7.2].forEach((px, idx) => {
+        const colPB = new THREE.Mesh(new THREE.BoxGeometry(0.56, 3.65, 0.48), mat.pretil);
+        colPB.position.set(px, 1.82, zFrente + 0.18);
+        colPB.castShadow = true;
+        colPB.receiveShadow = true;
+        g.add(colPB);
+
+        if (idx === 1 || idx === 3) {
+          const senal = new THREE.Mesh(
+            new THREE.BoxGeometry(0.28, 0.28, 0.05),
+            new THREE.MeshStandardMaterial({ color: 0xc92a2a, roughness: 0.4 })
+          );
+          senal.position.set(px, 3.15, zFrente + 0.44);
+          g.add(senal);
+        }
+      });
+
+      const explanadaAcceso = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.14, 5.4), mat.pavimento);
+      explanadaAcceso.position.set(0.0, 0.07, zFrente + 2.8);
+      explanadaAcceso.receiveShadow = true;
+      g.add(explanadaAcceso);
+
+      const gTotemC = new THREE.Group();
+      gTotemC.position.set(2.55, 0, zFrente + 1.35);
+
+      const cuerpoTotemAzul = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.35, 0.62), mat.azulInst);
+      cuerpoTotemAzul.position.y = 1.18;
+      cuerpoTotemAzul.castShadow = true;
+      gTotemC.add(cuerpoTotemAzul);
+
+      const gorroBlancoTotem = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.28, 0.66), mat.muro);
+      gorroBlancoTotem.position.y = 2.48;
+      gorroBlancoTotem.rotation.x = 0.15;
+      gorroBlancoTotem.castShadow = true;
+      gTotemC.add(gorroBlancoTotem);
+
+      g.add(gTotemC);
+
+      g.add(crearPosteAlumbrado(-1.1, zFrente + 3.45, 7.4));
+
+      const matSeto = new THREE.MeshStandardMaterial({ color: 0x3b6928, roughness: 0.92 });
+
+      const setoTotem = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.56, 0.85), matSeto);
+      setoTotem.position.set(2.85, 0.28, zFrente + 1.75);
+      setoTotem.castShadow = true;
+      g.add(setoTotem);
+
+      const setoIzq = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.58, 0.95), matSeto);
+      setoIzq.position.set(-6.1, 0.29, zFrente + 1.15);
+      setoIzq.castShadow = true;
+      g.add(setoIzq);
+
+      const setoBordeIzq = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.58, 0.88), matSeto);
+      setoBordeIzq.position.set(-6.4, 0.29, zFrente + 4.35);
+      setoBordeIzq.castShadow = true;
+      g.add(setoBordeIzq);
+
+      const setoBordeDer = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.58, 0.88), matSeto);
+      setoBordeDer.position.set(7.4, 0.29, zFrente + 4.35);
+      setoBordeDer.castShadow = true;
+      g.add(setoBordeDer);
+
+      const gVolIzq = new THREE.Group();
+      gVolIzq.position.set(-w / 2 - 0.95, 0, -0.5);
+      const cajaIzq = new THREE.Mesh(new THREE.BoxGeometry(1.1, 6.8, 4.0), mat.pretil);
+      cajaIzq.position.y = 3.4;
+      cajaIzq.castShadow = true;
+      gVolIzq.add(cajaIzq);
+      const winIzqAlta = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.9, 3.5), mat.vidrio);
+      winIzqAlta.position.y = 5.1;
+      gVolIzq.add(winIzqAlta);
+      g.add(gVolIzq);
+
+      const gVolDer = new THREE.Group();
+      gVolDer.position.set(w / 2 + 1.05, 0, -0.5);
+      const cajaDerSup = new THREE.Mesh(new THREE.BoxGeometry(1.35, 5.4, 4.4), mat.pretil);
+      cajaDerSup.position.y = 5.3;
+      cajaDerSup.castShadow = true;
+      gVolDer.add(cajaDerSup);
+      const winDer = new THREE.Mesh(new THREE.BoxGeometry(1.42, 3.4, 3.4), mat.vidrio);
+      winDer.position.y = 5.1;
+      gVolDer.add(winDer);
+      const baseDerInf = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.6, 3.4), mat.pretil);
+      baseDerInf.position.set(-0.2, 1.3, 0);
+      baseDerInf.castShadow = true;
+      gVolDer.add(baseDerInf);
+      g.add(gVolDer);
+
+      return g;
+    }
+
+    function crearPlacaLetraCRealista() {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#f1f3f5";
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = "#adb5bd";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 248, 248);
+
+      ctx.fillStyle = "#164194";
+      ctx.beginPath();
+      ctx.moveTo(14, 14);
+      ctx.lineTo(84, 14);
+      ctx.lineTo(14, 84);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(242, 242);
+      ctx.lineTo(172, 242);
+      ctx.lineTo(242, 172);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(15, 35, 80, 0.25)";
+      ctx.font = "900 165px Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("C", 134, 142);
+
+      ctx.fillStyle = "#164194";
+      ctx.fillText("C", 128, 136);
+
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    // ============================================================================
+    // ANDADOR CON BARANDALES METÁLICOS ENTRE C Y BIBLIOTECA D -> AUDITORIO ALFA
+    // ============================================================================
+    function crearAndadorRampaAuditorioAlfa(x, z, w, largo) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const bordeAmarillo = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.34, 0.22, largo),
+        mat.amarillo
+      );
+      bordeAmarillo.position.y = 0.11;
+      bordeAmarillo.receiveShadow = true;
+      g.add(bordeAmarillo);
+
+      const losaConcreto = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.24, largo),
+        mat.pavimento
+      );
+      losaConcreto.position.y = 0.12;
+      losaConcreto.receiveShadow = true;
+      g.add(losaConcreto);
+
+      [-w / 2 + 0.08, w / 2 - 0.08].forEach((bx) => {
+        [0.36, 0.68, 1.0].forEach((by) => {
+          const tubo = new THREE.Mesh(
+            new THREE.BoxGeometry(0.06, 0.06, largo),
+            mat.aluminioBrillante
+          );
+          tubo.position.set(bx, by + 0.22, 0);
+          tubo.castShadow = true;
+          g.add(tubo);
+        });
+
+        for (let pz = -largo / 2 + 0.3; pz <= largo / 2 - 0.3; pz += 2.4) {
+          const poste = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.035, 1.04, 8),
+            mat.aluminioBrillante
+          );
+          poste.position.set(bx, 0.72, pz);
+          poste.castShadow = true;
+          g.add(poste);
+        }
+      });
+
+      g.add(crearPosteAlumbrado(-w / 2 - 0.8, -2, 8.2));
+      g.add(crearPosteAlumbrado(-w / 2 - 0.8, -11, 8.2));
+
+      return g;
+    }
+
+    // ============================================================================
+    // AUDITORIO ALFA CON SU PUERTA DE ACCESO
+    // ============================================================================
+    function crearAuditorioAlfaConPuerta() {
+      const g = new THREE.Group();
+      const w = 16;
+      const h = 6.2;
+      const d = 14;
+
+      const base = crearEdificioDetallado({
+        w,
+        h,
+        d,
+        niveles: 1,
+        letra: null,
+        techoRojo: false,
+      });
+      g.add(base);
+
+      const marquesina = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.45, 2.2), mat.pretil);
+      marquesina.position.set(0, 3.8, d / 2 + 0.9);
+      marquesina.castShadow = true;
+      g.add(marquesina);
+
+      const puertaCristal = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.4, 0.25), mat.vidrio);
+      puertaCristal.position.set(0, 1.75, d / 2 + 0.08);
+      g.add(puertaCristal);
+
+      const marcoPuerta = new THREE.Mesh(new THREE.BoxGeometry(4.8, 3.6, 0.35), mat.azulInst);
+      marcoPuerta.position.set(0, 1.8, d / 2 + 0.02);
+      g.add(marcoPuerta);
+
+      return g;
+    }
+
+    // ============================================================================
+    // BOTES DOBLES AZULES DE BASURA EN MARCO BLANCO
+    // ============================================================================
+    function crearBotesDoblesAzules(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const baseConcreto = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.7), mat.pretil);
+      baseConcreto.position.y = 0.04;
+      g.add(baseConcreto);
+
+      [-0.68, 0, 0.68].forEach((px) => {
+        const poste = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.05, 0.06), mat.muro);
+        poste.position.set(px, 0.56, 0);
+        poste.castShadow = true;
+        g.add(poste);
+      });
+      const barraSup = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.06, 0.06), mat.muro);
+      barraSup.position.set(0, 1.06, 0);
+      g.add(barraSup);
+
+      [-0.34, 0.34].forEach((bx) => {
+        const bote = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.68, 12), mat.azulInst);
+        bote.position.set(bx, 0.55, 0);
+        bote.castShadow = true;
+        g.add(bote);
+      });
+
+      return g;
+    }
+
+    // ============================================================================
+    // KIOSCO / TIENDITA METÁLICA AZUL CON SOMBRILLA Y MESAS FRENTE AL EDIFICIO B
+    // ============================================================================
+    function crearKioscoMetalicoB(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const matKioscoAzul = new THREE.MeshStandardMaterial({
+        color: 0x164194,
+        roughness: 0.38,
+        metalness: 0.35,
+      });
+      const matKioscoOscuro = new THREE.MeshStandardMaterial({
+        color: 0x0c2454,
+        roughness: 0.45,
+        metalness: 0.4,
+      });
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 2.5), mat.pretil);
+      base.position.y = 0.07;
+      base.receiveShadow = true;
+      g.add(base);
+
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(4.1, 2.35, 2.2), matKioscoAzul);
+      cuerpo.position.y = 1.3;
+      cuerpo.castShadow = true;
+      cuerpo.receiveShadow = true;
+      g.add(cuerpo);
+
+      const interior = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 1.15, 0.12),
+        new THREE.MeshStandardMaterial({ map: tex.estantesKiosco, roughness: 0.5 })
+      );
+      interior.position.set(0, 1.55, 1.06);
+      g.add(interior);
+
+      const barra = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.1, 0.45), mat.metal);
+      barra.position.set(0, 1.02, 1.18);
+      barra.castShadow = true;
+      g.add(barra);
+
+      const toldo = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.08, 0.95), matKioscoOscuro);
+      toldo.position.set(0, 2.22, 1.48);
+      toldo.rotation.x = 0.32;
+      toldo.castShadow = true;
+      g.add(toldo);
+
+      const techo = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.18, 2.55), matKioscoOscuro);
+      techo.position.y = 2.55;
+      techo.castShadow = true;
+      g.add(techo);
+
+      const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.35, 8), mat.metal);
+      mastil.position.set(0.35, 1.18, 2.65);
+      mastil.castShadow = true;
+      g.add(mastil);
+
+      const sombrilla = new THREE.Mesh(
+        new THREE.ConeGeometry(1.55, 0.48, 8),
+        new THREE.MeshStandardMaterial({ color: 0xf8f9fa, roughness: 0.65 })
+      );
+      sombrilla.position.set(0.35, 2.28, 2.65);
+      sombrilla.castShadow = true;
+      g.add(sombrilla);
+
+      const mesa = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.07, 16), mat.muro);
+      mesa.position.set(0.35, 0.76, 2.65);
+      mesa.castShadow = true;
+      g.add(mesa);
+
+      const pieMesa = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.25, 0.74, 10), mat.metal);
+      pieMesa.position.set(0.35, 0.38, 2.65);
+      g.add(pieMesa);
+
+      [
+        [-0.35, 2.65],
+        [1.05, 2.65],
+        [0.35, 3.35],
+      ].forEach(([sx, sz]) => {
+        const silla = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.46, 10), mat.azulInst);
+        silla.position.set(sx, 0.24, sz);
+        silla.castShadow = true;
+        g.add(silla);
+      });
+
+      return g;
+    }
+
+    // ============================================================================
+    // CARPAS RAYADAS BLANCO/AZUL CON MESAS Y SILLAS (EDIFICIO B Y GYM)
+    // ============================================================================
+    function crearCarpasYMesitasB(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      [-3.3, 3.3].forEach((cx) => {
+        const gCarpa = new THREE.Group();
+        gCarpa.position.set(cx, 0, 0);
+
+        [
+          [-1.7, -1.7],
+          [1.7, -1.7],
+          [-1.7, 1.7],
+          [1.7, 1.7],
+        ].forEach(([px, pz]) => {
+          const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.35, 8), mat.metal);
+          poste.position.set(px, 1.18, pz);
+          poste.castShadow = true;
+          gCarpa.add(poste);
+        });
+
+        const matTechoCarpa = new THREE.MeshStandardMaterial({ map: tex.carpaRayada, roughness: 0.65 });
+        const piramide = new THREE.Mesh(new THREE.ConeGeometry(2.6, 0.95, 4), matTechoCarpa);
+        piramide.rotation.y = Math.PI / 4;
+        piramide.position.y = 2.8;
+        piramide.castShadow = true;
+        gCarpa.add(piramide);
+
+        const faldon = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.35, 3.6), matTechoCarpa);
+        faldon.position.y = 2.25;
+        faldon.castShadow = true;
+        gCarpa.add(faldon);
+
+        const matCel = new THREE.MeshStandardMaterial({
+          map: tex.celosiaCarpa,
+          transparent: true,
+          alphaTest: 0.25,
+          side: THREE.DoubleSide,
+        });
+        const muroAtras = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.1), matCel);
+        muroAtras.position.set(0, 1.05, -1.7);
+        gCarpa.add(muroAtras);
+
+        const muroIzq = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.1), matCel);
+        muroIzq.rotation.y = Math.PI / 2;
+        muroIzq.position.set(-1.7, 1.05, 0);
+        gCarpa.add(muroIzq);
+
+        const mesa = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.85), mat.muro);
+        mesa.position.set(0, 0.76, 0.15);
+        mesa.castShadow = true;
+        gCarpa.add(mesa);
+
+        [-0.45, 0.45].forEach((sx) => {
+          [-0.45, 0.75].forEach((sz) => {
+            const silla = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.46, 0.38), mat.azulInst);
+            silla.position.set(sx, 0.23, sz);
+            silla.castShadow = true;
+            gCarpa.add(silla);
+          });
+        });
+
+        g.add(gCarpa);
+      });
+
+      return g;
+    }
+
+    // ============================================================================
+    // MONUMENTO CON CAMPANA Y ESCULTURA DE ENGRANES DORADOS
+    // ============================================================================
+    function construirMonumentoCampana(grupoPadre, x, z) {
+      const gMon = new THREE.Group();
+      gMon.position.set(x, 0, z);
+
+      const pedestal = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.45, 3.8), mat.pretil);
+      pedestal.position.y = 0.22;
+      pedestal.castShadow = true;
+      pedestal.receiveShadow = true;
+      gMon.add(pedestal);
+
+      [-1.05, 1.05].forEach((px) => {
+        const pilar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.6, 0.36), mat.muro);
+        pilar.position.set(px, 2.1, 0);
+        pilar.castShadow = true;
+        gMon.add(pilar);
+      });
+
+      const dintel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.34, 0.48), mat.muro);
+      dintel.position.set(0, 3.9, 0);
+      dintel.castShadow = true;
+      gMon.add(dintel);
+
+      const matBronce = new THREE.MeshStandardMaterial({
+        color: 0xc59b27,
+        metalness: 0.78,
+        roughness: 0.28,
+      });
+
+      const campana = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 0.62, 16), matBronce);
+      campana.position.set(0, 3.25, 0);
+      campana.castShadow = true;
+      gMon.add(campana);
+
+      const engrane1 = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.08, 8, 18), matBronce);
+      engrane1.position.set(0, 1.55, 0);
+      gMon.add(engrane1);
+
+      const engrane2 = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 16), matBronce);
+      engrane2.rotation.y = Math.PI / 3;
+      engrane2.position.set(0.15, 1.55, 0.15);
+      gMon.add(engrane2);
+
+      grupoPadre.add(gMon);
+    }
+
+    // ============================================================================
+    // SECTOR SUR (GIMNASIO AUDITORIO / ANEXOS — CONECTADO A LA VIALIDAD SUR)
+    // ============================================================================
+    function construirSectorSur_GenesisYAnexos() {
+      const gSur = new THREE.Group();
+      gSur.position.set(-10, 0, 118);
+      gSur.rotation.y = THREE.MathUtils.degToRad(-12);
+
+      const moduloGenesis = crearEdificioDetallado({
+        w: 32,
+        h: 7.4,
+        d: 18,
+        niveles: 1,
+        letra: null,
+        techoRojo: true,
+      });
+      moduloGenesis.position.set(0, 0, 0);
+      gSur.add(moduloGenesis);
+
+      const anexoSur1 = crearEdificioDetallado({
+        w: 16,
+        h: 4.5,
+        d: 10,
+        niveles: 1,
+        letra: null,
+        techoRojo: false,
+      });
+      anexoSur1.position.set(-28, 0, -2);
+      gSur.add(anexoSur1);
+
+      const anexoSur2 = crearEdificioDetallado({
+        w: 14,
+        h: 4.2,
+        d: 9,
+        niveles: 1,
+        letra: null,
+        techoRojo: false,
+      });
+      anexoSur2.position.set(-46, 0, -4);
+      gSur.add(anexoSur2);
+
+      gSur.add(crearAndadorConAdoquin(-12, -13.5, 86, 4.4, true));
+
+      scene.add(gSur);
+    }
+
+    // ============================================================================
+    // TEXTURAS DE PLACAS E IDENTIDAD TESJo
+    // ============================================================================
+    function crearTexturaPlacaEntradaTESJo() {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 640;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#164194";
+      ctx.fillRect(0, 0, 512, 640);
+      ctx.strokeStyle = "#f2b718";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, 484, 612);
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.arc(256, 175, 72, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f2b718";
+      ctx.beginPath();
+      ctx.moveTo(160, 210);
+      ctx.lineTo(256, 175);
+      ctx.lineTo(352, 210);
+      ctx.lineTo(256, 232);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 84px Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("TESJo", 256, 330);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 24px Segoe UI, Arial, sans-serif";
+      ctx.fillText("TECNOLÓGICO DE", 256, 405);
+      ctx.fillText("ESTUDIOS SUPERIORES", 256, 440);
+      ctx.fillText("DE JOCOTITLÁN", 256, 475);
+
+      ctx.fillStyle = "#f2b718";
+      ctx.fillRect(96, 515, 320, 6);
+
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      return t;
+    }
+
+    function crearPlacaLetra(letra) {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#f4f6f9";
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.fillStyle = "#164194";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(82, 0);
+      ctx.lineTo(0, 82);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(256, 256);
+      ctx.lineTo(174, 256);
+      ctx.lineTo(256, 174);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 250, 250);
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+      ctx.font = "900 165px Segoe UI, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(letra, 134, 144);
+
+      ctx.fillStyle = "#164194";
+      ctx.fillText(letra, 128, 138);
+
+      const texLetra = new THREE.CanvasTexture(c);
+      texLetra.encoding = THREE.sRGBEncoding;
+      return texLetra;
+    }
+
+    function crearEdificioDetallado({ w, h, d, niveles, letra, techoRojo }) {
+      const g = new THREE.Group();
+
+      const sombra = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 3.2, d + 3.2),
+        new THREE.MeshBasicMaterial({ map: tex.sombraAO, transparent: true, depthWrite: false })
+      );
+      sombra.rotation.x = -Math.PI / 2;
+      sombra.position.y = 0.03;
+      g.add(sombra);
+
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat.muro);
+      cuerpo.position.y = h / 2;
+      cuerpo.castShadow = true;
+      cuerpo.receiveShadow = true;
+      g.add(cuerpo);
+
+      const zocalo = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.35, d + 0.14), mat.azulInst);
+      zocalo.position.y = 0.175;
+      g.add(zocalo);
+
+      const pretil = new THREE.Mesh(new THREE.BoxGeometry(w + 0.55, 0.72, d + 0.55), mat.pretil);
+      pretil.position.y = h + 0.36;
+      pretil.castShadow = true;
+      pretil.receiveShadow = true;
+      g.add(pretil);
+
+      if (techoRojo) {
+        const techo = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 0.24, d - 0.1), mat.techoRojo);
+        techo.position.y = h + 0.72;
+        techo.receiveShadow = true;
+        g.add(techo);
+      } else {
+        const techo = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 0.12, d - 0.1), mat.azotea);
+        techo.position.y = h + 0.72;
+        techo.receiveShadow = true;
+        g.add(techo);
+
+        for (let t = -w / 3; t <= w / 3; t += w / 3) {
+          const tinaco = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.55, 0.6, 1.25, 14),
+            new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.55 })
+          );
+          tinaco.position.set(t, h + 1.38, -d / 5);
+          tinaco.castShadow = true;
+          g.add(tinaco);
+        }
+      }
+
+      if (niveles === 2) {
+        const losaMedia = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, 0.38, d + 0.45), mat.pretil);
+        losaMedia.position.y = h / 2;
+        losaMedia.castShadow = true;
+        g.add(losaMedia);
+      }
+
+      const numVentanas = Math.max(2, Math.floor(w / 3.4));
+      const pasoX = (w - 2.6) / numVentanas;
+      const pisosY = niveles === 2 ? [h * 0.26, h * 0.74] : [h * 0.52];
+
+      pisosY.forEach((py) => {
+        for (let i = 0; i < numVentanas; i++) {
+          const vx = -w / 2 + 1.3 + pasoX * (i + 0.5);
+
+          const winF = new THREE.Mesh(new THREE.BoxGeometry(pasoX * 0.72, 1.55, 0.16), mat.vidrio);
+          winF.position.set(vx, py, d / 2 + 0.04);
+          g.add(winF);
+
+          const winB = new THREE.Mesh(new THREE.BoxGeometry(pasoX * 0.72, 1.55, 0.16), mat.vidrio);
+          winB.position.set(vx, py, -d / 2 - 0.04);
+          g.add(winB);
+        }
+      });
+
+      const numCols = numVentanas + 1;
+      for (let c = 0; c < numCols; c++) {
+        const cx = -w / 2 + 1.3 + pasoX * c;
+        const colF = new THREE.Mesh(new THREE.BoxGeometry(0.42, h, 0.38), mat.pretil);
+        colF.position.set(cx, h / 2, d / 2 + 0.1);
+        colF.castShadow = true;
+        g.add(colF);
+
+        const colB = new THREE.Mesh(new THREE.BoxGeometry(0.42, h, 0.38), mat.pretil);
+        colB.position.set(cx, h / 2, -d / 2 - 0.1);
+        colB.castShadow = true;
+        g.add(colB);
+      }
+
+      if (letra) {
+        const texPlaca = crearPlacaLetra(letra);
+        const matPlaca = new THREE.MeshStandardMaterial({
+          map: texPlaca,
+          roughness: 0.4,
+          metalness: 0.05,
+        });
+        const tamPlaca = niveles === 2 ? 1.55 : 1.3;
+
+        const placaF = new THREE.Mesh(new THREE.BoxGeometry(tamPlaca, tamPlaca, 0.18), matPlaca);
+        placaF.position.set(w / 2 - 1.35, h - 1.15, d / 2 + 0.16);
+        placaF.castShadow = true;
+        g.add(placaF);
+
+        const placaLat = new THREE.Mesh(new THREE.BoxGeometry(0.18, tamPlaca, tamPlaca), matPlaca);
+        placaLat.position.set(w / 2 + 0.16, h - 1.15, d / 2 - 1.35);
+        placaLat.castShadow = true;
+        g.add(placaLat);
+      }
+
+      return g;
+    }
+
+    function crearAndadorConAdoquin(x, z, w, d, horizontal) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const borde = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.15, d + 0.5), mat.amarillo);
+      borde.position.y = 0.075;
+      borde.receiveShadow = true;
+      g.add(borde);
+
+      const concreto = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, d), mat.pavimento);
+      concreto.position.y = 0.09;
+      concreto.receiveShadow = true;
+      g.add(concreto);
+
+      const largo = horizontal ? w : d;
+      for (let pos = -largo / 2 + 6; pos < largo / 2 - 4; pos += 11) {
+        const adoquin = new THREE.Mesh(
+          new THREE.BoxGeometry(horizontal ? 3.2 : w * 0.72, 0.02, horizontal ? d * 0.72 : 3.2),
+          mat.adoquin
+        );
+        adoquin.position.set(horizontal ? pos : 0, 0.19, horizontal ? 0 : pos);
+        adoquin.receiveShadow = true;
+        g.add(adoquin);
+      }
+      return g;
+    }
+
+    function crearVelariaRealista() {
+      const g = new THREE.Group();
+
+      const piso = new THREE.Mesh(new THREE.BoxGeometry(20, 0.18, 28), mat.pavimento);
+      piso.position.y = 0.09;
+      piso.receiveShadow = true;
+      g.add(piso);
+
+      const bordeVel = crearBanquetaAmarilla(0, 0, 20.6, 28.6, 0.15);
+      g.add(bordeVel);
+
+      const geomLona = new THREE.PlaneGeometry(18.5, 26.5, 28, 36);
+      geomLona.rotateX(-Math.PI / 2);
+      const pos = geomLona.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vz = pos.getZ(i);
+        const ySilla = 7.4 + (vx * vx) * 0.016 - Math.cos((vz / 13.25) * Math.PI * 1.5) * 0.85;
+        pos.setY(i, ySilla);
+      }
+      geomLona.computeVertexNormals();
+
+      const lona = new THREE.Mesh(
+        geomLona,
+        new THREE.MeshStandardMaterial({
+          color: 0xfafcff,
+          roughness: 0.42,
+          side: THREE.DoubleSide,
+        })
+      );
+      lona.castShadow = true;
+      lona.receiveShadow = true;
+      g.add(lona);
+
+      [
+        [-8.8, -12.5, 8.9],
+        [8.8, -12.5, 8.9],
+        [-8.8, 0, 8.5],
+        [8.8, 0, 8.5],
+        [-8.8, 12.5, 8.9],
+        [8.8, 12.5, 8.9],
+      ].forEach(([px, pz, alt]) => {
+        const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, alt, 10), mat.metal);
+        mastil.position.set(px, alt / 2, pz);
+        mastil.castShadow = true;
+        g.add(mastil);
+      });
+
+      for (let mz = -9; mz <= 9; mz += 6) {
+        [-4.2, 4.2].forEach((mx) => {
+          const mesa = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.9), mat.pretil);
+          mesa.position.set(mx, 0.82, mz);
+          mesa.castShadow = true;
+          g.add(mesa);
+
+          [-0.65, 0.65].forEach((bz) => {
+            const banca = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.07, 0.35), mat.azulInst);
+            banca.position.set(mx, 0.48, mz + bz);
+            banca.castShadow = true;
+            g.add(banca);
+          });
+        });
+      }
+      return g;
+    }
+
+    function crearTorreTelecomunicaciones(x, z, altura) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.4, 3.2), mat.pretil);
+      base.position.y = 0.2;
+      base.castShadow = true;
+      g.add(base);
+
+      const matTorre = new THREE.MeshStandardMaterial({
+        color: 0xd9483b,
+        metalness: 0.55,
+        roughness: 0.4,
+      });
+
+      const patas = [
+        [-0.95, -0.95],
+        [0.95, -0.95],
+        [-0.95, 0.95],
+        [0.95, 0.95],
+      ];
+      patas.forEach(([px, pz]) => {
+        const geomPata = new THREE.CylinderGeometry(0.05, 0.11, altura, 8);
+        const pata = new THREE.Mesh(geomPata, matTorre);
+        pata.position.set(px * 0.65, altura / 2, pz * 0.65);
+        pata.rotation.z = px * 0.015;
+        pata.rotation.x = -pz * 0.015;
+        pata.castShadow = true;
+        g.add(pata);
+      });
+
+      for (let y = 3; y < altura; y += 3.2) {
+        const factor = 1 - (y / altura) * 0.62;
+        const aro = new THREE.Mesh(
+          new THREE.BoxGeometry(1.7 * factor, 0.08, 1.7 * factor),
+          y % 6.4 < 3.2 ? matTorre : mat.muro
+        );
+        aro.position.y = y;
+        g.add(aro);
+      }
+
+      const pararrayos = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.04, 3.5, 6), mat.metal);
+      pararrayos.position.y = altura + 1.5;
+      g.add(pararrayos);
+
+      return g;
+    }
+
+    function crearBanquetaAmarilla(x, z, w, d, h = 0.18) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const borde = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat.amarillo);
+      borde.position.y = h / 2;
+      borde.receiveShadow = true;
+      g.add(borde);
+
+      const centro = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.2, w - 0.35), h + 0.02, Math.max(0.2, d - 0.35)), mat.pretil);
+      centro.position.y = h / 2 + 0.01;
+      centro.receiveShadow = true;
+      g.add(centro);
+      return g;
+    }
+
+    function crearCipresRealista(x, z, altura = 11) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const tronco = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.32, altura * 0.32, 8),
+        new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 0.92 })
+      );
+      tronco.position.y = altura * 0.16;
+      tronco.castShadow = true;
+      g.add(tronco);
+
+      const matCipres = new THREE.MeshStandardMaterial({ color: 0x284724, roughness: 0.88 });
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5;
+        const radio = (1 - t * 0.72) * (altura * 0.135);
+        const cono = new THREE.Mesh(new THREE.ConeGeometry(radio, altura * 0.32, 10), matCipres);
+        cono.position.y = altura * (0.28 + t * 0.56);
+        cono.castShadow = true;
+        g.add(cono);
+      }
+      return g;
+    }
+
+    function crearCipresDorado(x, z, altura = 5.4) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const tronco = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.16, altura * 0.25, 8),
+        new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 0.92 })
+      );
+      tronco.position.y = altura * 0.125;
+      tronco.castShadow = true;
+      g.add(tronco);
+
+      const matDorado = new THREE.MeshStandardMaterial({ color: 0x8ea332, roughness: 0.86 });
+      for (let i = 0; i < 5; i++) {
+        const t = i / 4;
+        const radio = (1 - t * 0.72) * (altura * 0.19);
+        const cono = new THREE.Mesh(new THREE.ConeGeometry(radio, altura * 0.34, 10), matDorado);
+        cono.position.y = altura * (0.25 + t * 0.54);
+        cono.castShadow = true;
+        g.add(cono);
+      }
+      return g;
+    }
+
+    function crearArbolFrondosoRealista(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const tronco = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.42, 3.4, 8),
+        new THREE.MeshStandardMaterial({ color: 0x543d2b, roughness: 0.92 })
+      );
+      tronco.position.y = 1.7;
+      tronco.castShadow = true;
+      g.add(tronco);
+
+      const tonosCopa = [0x3d6b2c, 0x4d8036, 0x2f5422];
+      [
+        [0, 4.7, 0, 2.5],
+        [-1.3, 4.1, 0.9, 1.85],
+        [1.3, 4.2, -0.8, 1.9],
+        [0.4, 5.6, 0.5, 1.75],
+      ].forEach(([cx, cy, cz, r], idx) => {
+        const copa = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(r, 1),
+          new THREE.MeshStandardMaterial({ color: tonosCopa[idx % 3], roughness: 0.88 })
+        );
+        copa.position.set(cx, cy, cz);
+        copa.castShadow = true;
+        g.add(copa);
+      });
+      return g;
+    }
+
+    function crearPosteAlumbrado(x, z, altura = 8.5) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+
+      const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, altura, 8), mat.metal);
+      mastil.position.y = altura / 2;
+      mastil.castShadow = true;
+      g.add(mastil);
+
+      const brazo = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.08), mat.metal);
+      brazo.position.set(0.65, altura - 0.1, 0);
+      g.add(brazo);
+
+      const lampara = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.12, 0.25),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3bf, emissiveIntensity: 0.35 })
+      );
+      lampara.position.set(1.25, altura - 0.15, 0);
+      g.add(lampara);
+      return g;
+    }
+
+    function crearAutoDetallado(x, z, rotY, colorHex, esSUV) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+
+      const matPintura = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        roughness: 0.22,
+        metalness: 0.55,
+      });
+
+      const largo = esSUV ? 4.35 : 4.05;
+      const altoBase = esSUV ? 0.72 : 0.58;
+
+      const chasis = new THREE.Mesh(new THREE.BoxGeometry(1.85, altoBase, largo), matPintura);
+      chasis.position.y = altoBase / 2 + 0.32;
+      chasis.castShadow = true;
+      g.add(chasis);
+
+      const cabina = new THREE.Mesh(
+        new THREE.BoxGeometry(1.62, esSUV ? 0.68 : 0.56, esSUV ? 2.65 : 2.15),
+        matPintura
+      );
+      cabina.position.set(0, altoBase + 0.58, esSUV ? -0.25 : -0.1);
+      cabina.castShadow = true;
+      g.add(cabina);
+
+      const parabrisas = new THREE.Mesh(
+        new THREE.BoxGeometry(1.66, esSUV ? 0.54 : 0.44, esSUV ? 2.45 : 1.95),
+        mat.vidrio
+      );
+      parabrisas.position.set(0, altoBase + 0.58, esSUV ? -0.25 : -0.1);
+      g.add(parabrisas);
+
+      const matLlanta = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.85 });
+      [
+        [-0.92, 1.25],
+        [0.92, 1.25],
+        [-0.92, -1.25],
+        [0.92, -1.25],
+      ].forEach(([lx, lz]) => {
+        const llanta = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.24, 14), matLlanta);
+        llanta.rotation.z = Math.PI / 2;
+        llanta.position.set(lx, 0.35, lz);
+        g.add(llanta);
+      });
+
+      return g;
+    }
+
+    // ============================================================================
+    // NAVEGACIÓN POR EDIFICIOS Y MOVIMIENTO LIBRE CON TECLADO
+    // ============================================================================
+    function irAVista(id, btnElemento = null) {
+      if (modoCaminata) {
+        alternarModoCaminata(false);
+      }
+
+      document.querySelectorAll(".btn-vista").forEach((b) => b.classList.remove("activo"));
+      if (btnElemento) {
+        btnElemento.classList.add("activo");
+      } else {
+        const btn = document.querySelector(`.btn-vista[data-vista="${id}"]`);
+        if (btn) btn.classList.add("activo");
+      }
+
+      const vistas = {
+        general:   { pos: [-72, 108, 155], target: [-45, 3, 45] },
+        entrada:   { pos: [-176, 16, 152], target: [-155, 2, 124] },
+        edifD:     { pos: [-66, 17, 66],   target: [-85, 3, 52] },
+        edifB:     { pos: [-14, 18, 92],   target: [-41, 3, 84] },
+        edifC:     { pos: [-54, 17, 94],   target: [-77, 3, 88] },
+        edifE:     { pos: [-22, 18, 66],   target: [-34, 3, 45] },
+        edifH:     { pos: [14, 19, 88],    target: [7, 2, 66] },
+        labGastro: { pos: [4, 18, 98],     target: [-15, 3, 74] },
+        edifFK:    { pos: [-54, 24, 18],   target: [-62, 3, -24] },
+        sectorSur: { pos: [-28, 28, 158],  target: [-12, 3, 118] },
+        norteEste: { pos: [24, 24, 8],     target: [18, 3, -38] },
+        cancha:    { pos: [34, 22, -26],   target: [22, 1, -66] },
+      };
+
+      const v = vistas[id];
+      if (!v) return;
+      camera.position.set(...v.pos);
+      controls.target.set(...v.target);
+      controls.update();
+    }
+
+    function actualizarMovimientoTeclado() {
+      const rapidez = teclas["shift"] ? 1.55 : 0.72;
+      const forward = new THREE.Vector3();
+      camera.getWorldDirection(forward);
+      forward.y = 0;
+      if (forward.lengthSq() > 0) forward.normalize();
+
+      const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+
+      if (modoCaminata) {
+        if (teclas["w"] || teclas["arrowup"]) camera.position.addScaledVector(forward, rapidez * 0.48);
+        if (teclas["s"] || teclas["arrowdown"]) camera.position.addScaledVector(forward, -rapidez * 0.48);
+        if (teclas["a"] || teclas["arrowleft"]) camera.position.addScaledVector(right, -rapidez * 0.48);
+        if (teclas["d"] || teclas["arrowright"]) camera.position.addScaledVector(right, rapidez * 0.48);
+        camera.position.y = 1.75;
+        return;
+      }
+
+      if (teclas["w"] || teclas["arrowup"]) {
+        camera.position.addScaledVector(forward, rapidez);
+        controls.target.addScaledVector(forward, rapidez);
+      }
+      if (teclas["s"] || teclas["arrowdown"]) {
+        camera.position.addScaledVector(forward, -rapidez);
+        controls.target.addScaledVector(forward, -rapidez);
+      }
+      if (teclas["a"] || teclas["arrowleft"]) {
+        camera.position.addScaledVector(right, -rapidez);
+        controls.target.addScaledVector(right, -rapidez);
+      }
+      if (teclas["d"] || teclas["arrowright"]) {
+        camera.position.addScaledVector(right, rapidez);
+        controls.target.addScaledVector(right, rapidez);
+      }
+      if (teclas["q"]) {
+        camera.position.y = Math.max(2, camera.position.y - rapidez * 0.65);
+      }
+      if (teclas["e"]) {
+        camera.position.y += rapidez * 0.65;
+      }
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      actualizarMovimientoTeclado();
+      if (!modoCaminata) {
+        controls.update();
+      }
+      renderer.render(scene, camera);
+    }
+  </script>
+</body>
+</html>
